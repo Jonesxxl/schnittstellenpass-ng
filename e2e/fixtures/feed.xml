@@ -22,7 +22,9 @@
       <link>https://open.spotify.com/episode/testfolge7</link>
       <pubDate>Mon, 24 Aug 2026 06:00:00 GMT</pubDate>
       <itunes:duration>48:10</itunes:duration>
-      <itunes:summary>Nur eine Zusammenfassung, keine Beschreibung.</itunes:summary>
+      <itunes:summary>Nur eine Zusammenfassung, keine Beschreibung.
+
+**Reiner Text** mit Leerzeilen &amp; ohne HTML, wie in älteren Folgen.</itunes:summary>
     </item>
     <item>
       <title>Folge mit Skript in den Shownotes - Folge #1</title>

@@ -39,12 +39,31 @@ const pick = ({ id, name, description, release_date, duration_ms, external_urls,
 // Letters and digits only: Spotify and the feed differ in spaces and punctuation
 const normalize = title => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
-/** Episode page of a Spotify episode; Spotify titles may still carry the episode code at the end */
+// What may follow the title in a Spotify name: the episode code ("Saison #2 Folge #5")
+const CODE_REST = /^(?:schnittstellenpass)?(?:saison\d+)?(?:folge\d+)?$/;
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Episode page of a Spotify episode, by title and release date. Spotify titles
+ * may still carry the episode code at the end. A name that only starts with a
+ * page's title ("… Teil 2", an episode the feed does not have yet) needs the
+ * same release day (±1, time zones), so it does not take an older episode's page;
+ * of two pages with the same title the one released closest to it wins.
+ */
 async function pageFinder() {
   const pages = JSON.parse(await readFile(feedIndex, 'utf8').catch(() => '[]'))
     .map(page => ({ ...page, normalizedTitle: normalize(page.title) }))
-    .sort((a, b) => b.normalizedTitle.length - a.normalizedTitle.length);
-  return name => pages.find(page => normalize(name).startsWith(page.normalizedTitle)) ?? null;
+    // A title of only emoji or punctuation would match every name
+    .filter(page => page.normalizedTitle);
+  const daysApart = (page, releaseDate) => Math.abs(Date.parse(page.date) - Date.parse(releaseDate)) / DAY;
+  return (name, releaseDate) => {
+    const normalizedName = normalize(name);
+    const candidates = pages.filter(page => normalizedName.startsWith(page.normalizedTitle));
+    const exact = candidates.filter(page => CODE_REST.test(normalizedName.slice(page.normalizedTitle.length)));
+    const sameDay = candidates.filter(page => daysApart(page, releaseDate) <= 1);
+    const [best] = (exact.length ? exact : sameDay).sort((a, b) => daysApart(a, releaseDate) - daysApart(b, releaseDate));
+    return best ?? null;
+  };
 }
 
 /** All episodes of the show, newest first, as Spotify pages them */
@@ -68,7 +87,7 @@ async function allEpisodes(spotify) {
 async function linkPagesToSpotify(episodes, slugOf) {
   const urls = new Map();
   for (const episode of episodes) {
-    const slug = slugOf(episode.name);
+    const slug = slugOf(episode);
     const url = episode.external_urls?.spotify;
     if (slug && SPOTIFY_EPISODE_URL.test(url ?? '') && !urls.has(slug)) {
       urls.set(slug, url);
@@ -110,11 +129,11 @@ async function main() {
   }
 
   const pageOf = await pageFinder();
-  const slugOf = name => pageOf(name)?.slug ?? null;
+  const slugOf = episode => pageOf(episode.name, episode.release_date)?.slug ?? null;
   // Spotify's plain-text description runs paragraphs together ("…KucukovicMit 17 …");
   // an episode with a page gets the teaser from the feed, which keeps them apart
   const episodes = items.slice(0, COUNT).map(item => {
-    const page = pageOf(item.name);
+    const page = pageOf(item.name, item.release_date);
     return { ...pick(item), slug: page?.slug ?? null, ...(page?.summary ? { description: page.summary } : {}) };
   });
   await mkdir(path.dirname(target), { recursive: true });
