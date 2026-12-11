@@ -4,6 +4,7 @@
  * running without manual steps. A token must be at least 24 hours old to be
  * refreshed; a failed run is retried the following week.
  */
+import { graphErrorReason } from '../lib/instagram-error.mts';
 import { getCurrentToken, storeRefreshedToken } from '../lib/instagram-token.mts';
 
 interface RefreshResponse {
@@ -22,7 +23,7 @@ export default async (): Promise<void> => {
     `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(current.token)}`
   );
   if (!response.ok) {
-    console.error(`Instagram token refresh failed with status ${response.status}`);
+    console.error(`Instagram token refresh failed with status ${response.status}: ${await graphErrorReason(response)}`);
     return;
   }
 

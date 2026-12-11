@@ -1,6 +1,7 @@
-import { Service, inject } from '@angular/core';
+import { PLATFORM_ID, Service, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, of, shareReplay } from 'rxjs';
+import { isPlatformBrowser } from '@angular/common';
+import { Observable, catchError, of, shareReplay, throwError } from 'rxjs';
 
 /** An episode in the archive list (public/generated/folgen/index.json) */
 export interface FeedEpisodeSummary {
@@ -35,16 +36,15 @@ const SLUG = /^[a-z0-9-]{1,120}$/;
 @Service()
 export class FolgenService {
   private readonly http = inject(HttpClient);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly basePath = '/generated/folgen';
 
-  private readonly list$ = this.http.get<FeedEpisodeSummary[]>(`${this.basePath}/index.json`).pipe(
-    catchError(() => of([])),
-    shareReplay(1)
-  );
+  private list$?: Observable<FeedEpisodeSummary[]>;
   private readonly pages = new Map<string, Observable<FeedEpisode | null>>();
 
   /** Newest first; empty if the build could not read the feed */
   episodes(): Observable<FeedEpisodeSummary[]> {
+    this.list$ ??= this.load<FeedEpisodeSummary[]>(`${this.basePath}/index.json`, [], () => (this.list$ = undefined));
     return this.list$;
   }
 
@@ -56,13 +56,31 @@ export class FolgenService {
     let page = this.pages.get(slug);
     if (!page) {
       // Shared by the page's title, description and component, so it is loaded once
-      page = this.http.get<FeedEpisode>(`${this.basePath}/${slug}.json`).pipe(
-        catchError(() => of(null)),
-        shareReplay(1)
-      );
+      page = this.load<FeedEpisode | null>(`${this.basePath}/${slug}.json`, null, () => this.pages.delete(slug));
       this.pages.set(slug, page);
     }
     return page;
+  }
+
+  /**
+   * Loads a file of the build once for all subscribers. In the browser a failed
+   * request gives the fallback and is not kept, so the next navigation asks
+   * again (a network error must not hide an episode until the page reloads).
+   * While prerendering it fails the build: an empty archive or a "not found"
+   * page would replace the last deploy's pages. scripts/fetch-feed.mjs always
+   * writes index.json, so a missing file there is an error, too.
+   */
+  private load<T>(url: string, fallback: T, forget: () => void): Observable<T> {
+    return this.http.get<T>(url).pipe(
+      catchError(error => {
+        if (!this.browser) {
+          return throwError(() => error);
+        }
+        forget();
+        return of(fallback);
+      }),
+      shareReplay(1)
+    );
   }
 }
 

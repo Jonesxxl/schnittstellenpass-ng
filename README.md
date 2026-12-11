@@ -69,6 +69,7 @@ The four tiles in the "Aus der Kabine" section show the latest Instagram posts. 
 - The token is valid for 60 days. The scheduled function `netlify/functions/instagram-token-refresh.mts` renews it once a week and stores the renewed token in Netlify Blobs (store `instagram`). Nothing has to be done manually.
 - Scheduled functions only run on the published production deploy. Their runs are visible in Netlify under *Logs → Functions → instagram-token-refresh* ("Instagram token refreshed, valid for 60 days").
 - If the token does expire (e.g. the site was paused for two months), it cannot be renewed anymore: generate a new one (step 3) and replace `INSTAGRAM_ACCESS_TOKEN`. A changed environment variable always takes precedence over the stored token.
+- Meta also invalidates a token before it expires, for example when the password of the Instagram or linked Facebook account changes, after *log out of all devices*, or after a security check. The feed then shows its placeholders, and the function log names the reason ("The session has been invalidated …"). Such a token cannot be renewed either: generate a new one and replace `INSTAGRAM_ACCESS_TOKEN` as above.
 
 ### Important Notes
 
