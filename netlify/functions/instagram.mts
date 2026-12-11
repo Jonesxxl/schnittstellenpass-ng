@@ -11,6 +11,7 @@
  *
  * Environment variable (scope must include Functions): INSTAGRAM_ACCESS_TOKEN
  */
+import { graphErrorReason } from '../lib/instagram-error.mts';
 import { getCurrentToken } from '../lib/instagram-token.mts';
 
 const GRAPH_API = 'https://graph.instagram.com';
@@ -74,7 +75,7 @@ async function latestPosts(token: string): Promise<Response> {
     token
   );
   if (!response.ok) {
-    console.error(`Instagram media request failed with status ${response.status}`);
+    console.error(`Instagram media request failed with status ${response.status}: ${await graphErrorReason(response)}`);
     return jsonResponse({ error: 'Instagram request failed' }, 502);
   }
 
@@ -102,7 +103,8 @@ async function postImage(token: string, id: string): Promise<Response> {
 
   const mediaResponse = await graphRequest(`/${id}?fields=media_type,media_url,thumbnail_url`, token);
   if (!mediaResponse.ok) {
-    // Unknown id, deleted post or media of another account
+    // Unknown id, deleted post or media of another account, or a token Instagram no longer accepts
+    console.warn(`Instagram image ${id} not available (status ${mediaResponse.status}): ${await graphErrorReason(mediaResponse)}`);
     return jsonResponse({ error: 'Image not found' }, 404);
   }
   const source = pictureUrl(await mediaResponse.json() as InstagramMedia);
