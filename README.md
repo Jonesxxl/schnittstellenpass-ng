@@ -1,6 +1,8 @@
 # Schnittstellenpass
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.3.0.
+Website of the Schnittstellenpass football podcast: an [Angular](https://angular.dev) 22 single-page app, prerendered at build time and hosted on Netlify, with texts editable through Decap CMS. The app runs without zone.js (zoneless change detection, the default since Angular 21); component state lives in signals.
+
+Use the Node version from `.nvmrc` (Node 24) and run `npm ci` once.
 
 ## Spotify API Configuration
 
@@ -43,7 +45,9 @@ This application integrates with the Spotify Web API to fetch podcast episode da
 
 ## Instagram Feed ("Aus der Kabine")
 
-The four tiles in the "Aus der Kabine" section show the latest Instagram posts. The Netlify function `netlify/functions/instagram.mts` loads them from the Instagram API and also serves their images. Visitors therefore only talk to this site, never to Instagram or Meta, so no cookie consent is needed for the feed. Clicking a tile opens the post on Instagram. Without a token, or if Instagram cannot be reached, the tiles keep their placeholders.
+The four tiles in the "Aus der Kabine" section show the latest Instagram posts. The Netlify function `netlify/functions/instagram.mts` loads them from the Instagram API and also serves their images. Visitors therefore only talk to this site, never to Instagram or Meta, so no cookie consent is needed for the feed. Clicking a tile opens the post on Instagram. Without a token the tiles keep their placeholders.
+
+The function keeps the last good posts and their images in Netlify Blobs (store `instagram`, keys `fallback/…`). If Instagram rejects the token or cannot be reached, it serves those instead, so the tiles keep showing the latest known posts until the token is replaced. Such answers carry the header `X-Instagram-Fallback: true` and are cached for 5 minutes only; the daily feed check (below) reports them as an outage. Before the first successful request after a deploy nothing is saved, and the tiles show their placeholders on an error.
 
 ### Setup Instructions
 
@@ -69,6 +73,7 @@ The four tiles in the "Aus der Kabine" section show the latest Instagram posts. 
 - The token is valid for 60 days. The scheduled function `netlify/functions/instagram-token-refresh.mts` renews it once a week and stores the renewed token in Netlify Blobs (store `instagram`). Nothing has to be done manually.
 - Scheduled functions only run on the published production deploy. Their runs are visible in Netlify under *Logs → Functions → instagram-token-refresh* ("Instagram token refreshed, valid for 60 days").
 - If the token does expire (e.g. the site was paused for two months), it cannot be renewed anymore: generate a new one (step 3) and replace `INSTAGRAM_ACCESS_TOKEN`. A changed environment variable always takes precedence over the stored token.
+- Meta also invalidates a token before it expires, for example when the password of the Instagram or linked Facebook account changes, after *log out of all devices*, or after a security check. The feed then shows its placeholders, and the function log names the reason ("The session has been invalidated …"). Such a token cannot be renewed either: generate a new one and replace `INSTAGRAM_ACCESS_TOKEN` as above.
 
 ### Important Notes
 
@@ -77,9 +82,18 @@ The four tiles in the "Aus der Kabine" section show the latest Instagram posts. 
 - The post list is cached on the Netlify CDN for 15 minutes and the images for 7 days, so a new post can take up to about 15 minutes to appear.
 - For local development, put `INSTAGRAM_ACCESS_TOKEN` into `.env` and run `npx netlify dev`.
 
+## Feed check
+
+`.github/workflows/feed-check.yml` checks every morning that the Instagram and Spotify functions on the live site deliver posts and episodes (`scripts/check-feeds.mjs`). Each request carries a unique query parameter, so it passes Netlify's CDN cache and really reaches Instagram and Spotify.
+
+- An Instagram answer from the saved posts (`X-Instagram-Fallback`) counts as a failure, although visitors still see posts.
+- If a feed fails (after one retry a minute later), the workflow opens an issue labelled `feed-ausfall`, assigned to the repository owner, so GitHub sends a mail. While it is open, no second issue is opened. When the feeds work again, the workflow closes it.
+- Run it by hand under *Actions → Feed-Check → Run workflow*, or locally with `node scripts/check-feeds.mjs`.
+- GitHub pauses scheduled workflows of public repositories after 60 days without commits and warns by mail beforehand. Re-enable it under *Actions → Feed-Check*.
+
 ## Development server
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+Run `npm start` (or `npx ng serve`) for a dev server and open `http://localhost:4200/`. The app reloads when a source file changes. The Netlify functions are not available there, so Spotify and Instagram show their fallback content; use `npx netlify dev` for those (see above).
 
 ## Decap CMS (Admin UI)
 
@@ -129,15 +143,15 @@ Decap CMS itself is served from this site (`public/vendor/decap-cms-<version>/`)
 
 ## Code scaffolding
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+Run `npx ng generate component component-name` to generate a new component (standalone by default). You can also use `npx ng generate directive|pipe|service|guard|interface|enum`.
 
 ## Build
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+Run `npm run build`. It reads the podcast feed (`scripts/fetch-feed.mjs`), loads the latest episodes from Spotify if credentials are set (`scripts/fetch-episodes.mjs`) and then runs `ng build`, which prerenders the pages. The output is stored in `dist/`.
 
 ## Running unit tests
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+Run `npx ng test --watch=false --browsers=ChromeHeadless` to execute the unit tests once with [Karma](https://karma-runner.github.io) and Jasmine, as CI does; `npx ng test` keeps watching. The tests run zoneless as well: for timers, use `jasmine.clock()` instead of `fakeAsync`, which needs zone.js.
 
 ## Running end-to-end tests
 
@@ -171,4 +185,4 @@ In Claude Code on the web, Chromium is preinstalled: set `PLAYWRIGHT_CHROMIUM_EX
 
 ## Further help
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+To get more help on the Angular CLI use `npx ng help` or see the [Angular CLI reference](https://angular.dev/cli).

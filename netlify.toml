@@ -50,6 +50,14 @@
   status = 200
   force = true
 
+# Episode pages whose address changed, so links and search results still work.
+# Must come before the rule below, which would answer them with a 404.
+[[redirects]]
+  from = "/folgen/currywurst-urst-und-fischbroetchen-mit-stephanie-goncalves-norberto-schnittstellenpass"
+  to = "/folgen/currywurst-urst-und-fischbroetchen-mit-stephanie-goncalves-norberto"
+  status = 301
+  force = true
+
 # Episode pages; an unknown slug finds no file and gets the 404 page
 [[redirects]]
   from = "/folgen/*"

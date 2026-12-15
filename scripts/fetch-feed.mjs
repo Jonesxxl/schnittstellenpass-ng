@@ -38,7 +38,9 @@ function decode(text) {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name) => {
     if (name[0] === '#') {
       const code = name[1].toLowerCase() === 'x' ? parseInt(name.slice(2), 16) : Number(name.slice(1));
-      return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
+      // Beyond Unicode or a lone surrogate: keep the text as it is instead of failing the build
+      const valid = Number.isInteger(code) && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+      return valid ? String.fromCodePoint(code) : entity;
     }
     return ENTITIES[name.toLowerCase()] ?? entity;
   });
@@ -174,6 +176,23 @@ function normalizeShownotes(html) {
 // „…“, “…”, "…" or »…« around the whole paragraph, with nothing outside
 const QUOTE = /^(?:„[^„“]+“|“[^“”]+”|"[^"]+"|»[^»«]+«)$/;
 
+/**
+ * Older show notes are plain text, paragraphs separated by blank lines and
+ * bold text marked with **…**. As HTML their line breaks would collapse into
+ * one block of text, so they become paragraphs.
+ */
+function plainTextToHtml(text) {
+  const escape = value => value.replace(/&(?!#?\w+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return text.trim().split(/\n\s*\n/)
+    .map(paragraph => escape(paragraph.trim()).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\s*\n\s*/g, '<br>'))
+    .filter(Boolean)
+    .map(paragraph => `<p>${paragraph}</p>`)
+    .join('');
+}
+
+// Show notes with markup; anything else is plain text
+const HTML = /<(?:p|br|ul|ol|li|div|a|strong|b|em|i|h\d)\b/i;
+
 /** Cut by characters (emoji stay whole) at a word boundary */
 function shorten(text, length) {
   const characters = Array.from(text);
@@ -185,8 +204,9 @@ function shorten(text, length) {
   return `${(space > 0 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
-// "… - Saison 4 Folge #9", "… - Saison #3 Folge #5 -", "… - Folge #6" at the end of a title
-const CODE = /\s*[-–—|:]?\s*\(?(?:Saison\s*#?\s*(\d+)[\s,]*)?Folge\s*#?\s*(\d+)\)?\s*[-–—|:]?\s*$/i;
+// "… - Saison 4 Folge #9", "… - Saison #3 Folge #5 -", "… - Folge #6",
+// "… - Schnittstellenpass Saison #2 Folge #5" at the end of a title
+const CODE = /\s*[-–—|:]?\s*\(?(?:Schnittstellenpass\s+)?(?:Saison\s*#?\s*(\d+)[\s,]*)?Folge\s*#?\s*(\d+)\)?\s*[-–—|:]?\s*$/i;
 
 /** Title without the episode code, and the code as shown on the site ("S4 · 9") */
 function splitTitle(rawTitle, season, episode) {
@@ -201,6 +221,8 @@ function splitTitle(rawTitle, season, episode) {
 function slugify(title) {
   const slug = title.toLowerCase()
     .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    // Letters that NFKD does not split into a base letter and an accent
+    .replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/þ/g, 'th')
     .normalize('NFKD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   if (slug.length <= SLUG_LENGTH) {
@@ -215,27 +237,64 @@ function seconds(duration) {
   return duration.split(':').map(Number).reduce((total, part) => total * 60 + part, 0) || 0;
 }
 
+// Release day in Germany: episodes come out in the evening, when UTC already
+// has the next day in summer or still the same day only until midnight
+const berlinDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+// File names in public/generated/folgen that an episode must not take
+const RESERVED_SLUGS = ['index'];
+
 function parseFeed(xml) {
-  const slugs = new Set();
-  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item]) => {
-    const { title, code } = splitTitle(field(item, 'title'), field(item, 'itunes:season'), field(item, 'itunes:episode'));
-    let slug = slugify(title);
-    for (let n = 2; slugs.has(slug); n++) {
-      slug = `${slugify(title)}-${n}`;
+  const items = [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/g)].flatMap(([, item], position) => {
+    const rawTitle = field(item, 'title');
+    const published = new Date(field(item, 'pubDate'));
+    // One broken item must not stop every deploy: it is left out until the feed is fixed
+    if (Number.isNaN(published.getTime())) {
+      console.warn(`Feed: "${rawTitle}" left out, its pubDate cannot be read`);
+      return [];
     }
-    slugs.add(slug);
-    const descriptionHtml = normalizeShownotes(field(item, 'description') || field(item, 'itunes:summary'));
-    return {
-      slug,
+    const { title, code } = splitTitle(rawTitle, field(item, 'itunes:season'), field(item, 'itunes:episode'));
+    const description = field(item, 'description') || field(item, 'itunes:summary');
+    const descriptionHtml = normalizeShownotes(HTML.test(description) ? description : plainTextToHtml(description));
+    return [{
+      position,
+      published: published.getTime(),
       title,
       code,
-      date: new Date(field(item, 'pubDate')).toISOString().slice(0, 10),
+      date: berlinDay.format(published),
       durationSeconds: seconds(field(item, 'itunes:duration')),
       summary: shorten(plainText(descriptionHtml), SUMMARY_LENGTH),
       listenUrl: field(item, 'link'),
       descriptionHtml
-    };
-  }).sort((a, b) => b.date.localeCompare(a.date));
+    }];
+  });
+
+  // Slugs oldest first: when a title comes back, the new episode gets "-2" and
+  // the old one keeps the address that search engines and shared links know
+  const slugs = new Set(RESERVED_SLUGS);
+  const oldestFirst = [...items].sort((a, b) => a.published - b.published || b.position - a.position);
+  const slugOf = new Map(oldestFirst.map(item => {
+    let slug = slugify(item.title);
+    for (let n = 2; slugs.has(slug); n++) {
+      slug = `${slugify(item.title)}-${n}`;
+    }
+    slugs.add(slug);
+    return [item, slug];
+  }));
+
+  // The code comes from the feed (itunes:episode or the title); the same code twice
+  // is a mistake in Spotify for Creators, which only its editor can fix
+  const codes = Map.groupBy(items.filter(item => item.code), item => item.code);
+  for (const [code, same] of codes) {
+    if (same.length > 1) {
+      console.warn(`Feed: ${same.length} episodes are numbered "${code}": ${same.map(item => item.title).join(' / ')}`);
+    }
+  }
+
+  return oldestFirst.reverse().map(item => {
+    const { position, published, ...episode } = item;
+    return { slug: slugOf.get(item), ...episode };
+  });
 }
 
 function writeSitemap(episodes) {
@@ -279,12 +338,11 @@ async function main() {
     console.warn(`Feed: cannot read ${source} (${error.message}); building without episode pages`);
   }
 
-  if (episodes.length) {
-    await mkdir(folder, { recursive: true });
-    const summaries = episodes.map(({ descriptionHtml, summary, ...rest }) => ({ ...rest, summary: shorten(summary, TEASER_LENGTH) }));
-    await writeFile(path.join(folder, 'index.json'), JSON.stringify(summaries));
-    await Promise.all(episodes.map(episode => writeFile(path.join(folder, `${episode.slug}.json`), JSON.stringify(episode))));
-  }
+  // index.json always exists, also empty: prerendering treats a missing file as an error
+  await mkdir(folder, { recursive: true });
+  const summaries = episodes.map(({ descriptionHtml, summary, ...rest }) => ({ ...rest, summary: shorten(summary, TEASER_LENGTH) }));
+  await writeFile(path.join(folder, 'index.json'), JSON.stringify(summaries));
+  await Promise.all(episodes.map(episode => writeFile(path.join(folder, `${episode.slug}.json`), JSON.stringify(episode))));
   await writeSitemap(episodes);
   console.log(`Feed: ${episodes.length} episode pages, sitemap with ${PAGES.length + episodes.length} URLs`);
 }

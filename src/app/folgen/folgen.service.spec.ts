@@ -1,3 +1,4 @@
+import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -55,6 +56,43 @@ describe('FolgenService', () => {
     http.expectOne('/generated/folgen/gibt-es-nicht.json').flush('Not found', { status: 404, statusText: 'Not Found' });
 
     expect(await missing).toBeNull();
+  });
+
+  it('should ask again after a failed request instead of keeping the failure', async () => {
+    const failed = firstValueFrom(service.episode(episode.slug));
+    http.expectOne(`/generated/folgen/${episode.slug}.json`).error(new ProgressEvent('error'));
+    expect(await failed).toBeNull();
+
+    const retried = firstValueFrom(service.episode(episode.slug));
+    http.expectOne(`/generated/folgen/${episode.slug}.json`).flush(episode);
+    expect(await retried).toEqual(episode);
+
+    const list = firstValueFrom(service.episodes());
+    http.expectOne('/generated/folgen/index.json').error(new ProgressEvent('error'));
+    expect(await list).toEqual([]);
+
+    const listAgain = firstValueFrom(service.episodes());
+    http.expectOne('/generated/folgen/index.json').flush([episode]);
+    expect(await listAgain).toEqual([episode]);
+  });
+
+  describe('while prerendering', () => {
+    beforeEach(() => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: PLATFORM_ID, useValue: 'server' }] });
+      service = TestBed.inject(FolgenService);
+      http = TestBed.inject(HttpTestingController);
+    });
+
+    it('should fail instead of building an empty archive or a "not found" page', async () => {
+      const list = firstValueFrom(service.episodes());
+      http.expectOne('/generated/folgen/index.json').error(new ProgressEvent('error'));
+      await expectAsync(list).toBeRejected();
+
+      const page = firstValueFrom(service.episode(episode.slug));
+      http.expectOne(`/generated/folgen/${episode.slug}.json`).flush('Not found', { status: 404, statusText: 'Not Found' });
+      await expectAsync(page).toBeRejected();
+    });
   });
 
   describe('resolvers', () => {

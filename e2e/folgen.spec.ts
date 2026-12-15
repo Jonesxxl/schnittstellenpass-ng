@@ -81,6 +81,10 @@ test.describe('Folgen-Archiv und Folgen-Seiten', () => {
   test('zeigt eine Folge ohne Beschreibung mit ihrer Zusammenfassung', async ({ page }) => {
     await page.goto('/folgen/aeltere-folge-mit-uemlaeuten-sonderzeichen');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ältere Folge mit Ümläuten & Sonderzeichen');
-    await expect(page.getByRole('region', { name: 'Shownotes' })).toContainText('Nur eine Zusammenfassung');
+    const notes = page.getByRole('region', { name: 'Shownotes' });
+    await expect(notes).toContainText('Nur eine Zusammenfassung');
+    // Plain-text show notes keep their paragraphs and bold text
+    await expect(notes.locator(':scope > p')).toHaveText(['Nur eine Zusammenfassung, keine Beschreibung.', 'Reiner Text mit Leerzeilen & ohne HTML, wie in älteren Folgen.']);
+    await expect(notes.locator('strong')).toHaveText('Reiner Text');
   });
 });

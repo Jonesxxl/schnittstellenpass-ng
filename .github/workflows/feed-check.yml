@@ -1,0 +1,75 @@
+# Checks once a day that the Instagram and Spotify feeds on the live site
+# deliver content (scripts/check-feeds.mjs). If one fails, an issue labelled
+# feed-ausfall is opened and assigned to the repository owner, so GitHub sends
+# a mail; the run fails as well. When the feeds work again, the issue is closed.
+# GitHub pauses scheduled workflows of public repositories after 60 days
+# without commits and warns by mail before; re-enable it under Actions.
+name: Feed-Check
+
+on:
+  schedule:
+    # 06:23 UTC = 07:23 / 08:23 in Berlin; off the full hour, when GitHub is busiest
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: feed-check
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      LABEL: feed-ausfall
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check feeds
+        id: check
+        continue-on-error: true
+        run: |
+          node scripts/check-feeds.mjs > report.md
+
+      - name: Show report
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open an issue
+        if: steps.check.outcome == 'failure'
+        run: |
+          open=$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            echo "Issue #$open is already open"
+          else
+            gh label create "$LABEL" --color d73a4a --description "Instagram- oder Spotify-Feed liefert nichts (Feed-Check)" 2>/dev/null || true
+            {
+              echo "Der tägliche Feed-Check hat auf https://schnittstellenpass.de einen Fehler gefunden."
+              echo
+              cat report.md
+              echo
+              echo "Lauf: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+              echo
+              echo "Sobald der Check wieder durchläuft, schließt er dieses Issue selbst."
+            } > issue.md
+            gh issue create --title "Feed ausgefallen ($(date -u +%Y-%m-%d))" --label "$LABEL" \
+              --assignee "${{ github.repository_owner }}" --body-file issue.md
+          fi
+          exit 1
+
+      - name: Close the issue
+        if: steps.check.outcome == 'success'
+        run: |
+          for number in $(gh issue list --label "$LABEL" --state open --json number --jq '.[].number'); do
+            gh issue close "$number" --comment "Der Feed-Check läuft wieder durch:
+
+          $(cat report.md)"
+          done
