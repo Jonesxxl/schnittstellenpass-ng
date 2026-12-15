@@ -199,7 +199,7 @@ collections:
           - label: "Adresse des Shops"
             name: "shopUrl"
             widget: "string"
-            hint: "Ziel des Knopfs „Zum Shop“, zum Beispiel https://shop.schnittstellenpass.de"
+            hint: "Ziel des Knopfs „Zum Shop“, zum Beispiel https://equjej-af.myshopify.com oder später die eigene Shop-Domain"
             pattern: ["^https://[^\\s/]+\\.[^\\s]+$", "Bitte eine vollständige Adresse mit https:// angeben."]
 
       - name: "social"

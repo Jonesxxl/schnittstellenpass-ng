@@ -96,7 +96,7 @@ The section "Shop" on the start page (`#shop`, between host and Instagram) previ
 1. **Sales channel for the Storefront API**: in the Shopify admin, install Shopify's *Headless* app (*Sales channels → Add sales channel → Headless*, or from the Shopify App Store) and create a storefront there. Its *Public access token* is optional: without it the function uses the tokenless Storefront API, which covers products and collections.
 2. **Collection**: create a collection with the products to show (e.g. handle `merch`; the handle is at the end of the collection's URL in the admin). Publish the collection **and** its products to the *Headless* channel (and to the *Online Store*, so the product pages work). The site shows the first six products in the collection's sort order.
 3. **Netlify environment variables** (*Site configuration → Environment variables*, scope must include Functions):
-   - `SHOPIFY_STORE_DOMAIN` – the shop's myshopify.com address, e.g. `schnittstellenpass.myshopify.com` (not the custom domain)
+   - `SHOPIFY_STORE_DOMAIN` – the shop's myshopify.com address, currently `equjej-af.myshopify.com` (not a custom domain)
    - `SHOPIFY_COLLECTION_HANDLE` – handle of the collection, e.g. `merch`
    - `SHOPIFY_STOREFRONT_TOKEN` – optional, the public access token from step 1
 4. Trigger a deploy so the function picks up the variables, check `https://schnittstellenpass.de/.netlify/functions/shopify` (JSON with `products`), then switch the section on in the CMS and set the shop address there.
