@@ -125,7 +125,7 @@
     const enabled = props.entry.getIn(['data', 'enabled']) === true;
     const products = [1, 2].map(number => h('div', { key: number, className: 'sp-product' },
       h('div', { className: 'sp-product-photo' }, 'Produktfoto aus Shopify'),
-      h('div', { className: 'sp-product-head' }, h('span', null, 'Merch · Nr. 0' + number), h('span', null, '€')),
+      h('div', { className: 'sp-product-head' }, h('span', null, 'Shop · Nr. 0' + number), h('span', null, '€')),
       h('div', { className: 'sp-product-body' },
         h('span', { className: 'sp-row-title' }, 'Produkt aus Shopify (automatisch)'),
         h('span', { className: 'sp-button sp-button-dark' }, 'Kaufen'))));

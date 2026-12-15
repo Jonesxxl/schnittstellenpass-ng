@@ -6,15 +6,17 @@ import { ImageSlotComponent } from '../shared/image-slot.component';
 interface ProductCard {
   product: ShopProduct;
   number: string;
-  // Size selection, only for products with several variants
+  // Selection, only for products with several variants
   options: ShopVariant[];
+  // Its label, e.g. "Größe"
+  optionName: string;
   // Variant bought by "Kaufen"; undefined when sold out
   selected: ShopVariant | undefined;
   price: string;
 }
 
 /**
- * Merch section of the start page: the products of the Shopify collection as
+ * Shop section of the start page: the products of the Shopify collection as
  * cards from a stadium programme. "Kaufen" is a plain link to Shopify's cart
  * permalink, so the browser only contacts Shopify once a visitor follows it.
  * The parent decides whether the section is shown at all (HomeComponent).
@@ -56,7 +58,7 @@ interface ProductCard {
                     [attr.height]="image.height"
                     loading="lazy"
                     decoding="async"
-                    class="absolute inset-0 h-full w-full object-cover" />
+                    class="absolute inset-0 h-full w-full object-contain" />
                 } @else {
                   <app-image-slot [placeholder]="card.product.title" />
                 }
@@ -67,7 +69,7 @@ interface ProductCard {
 
               <div class="flex min-w-0 flex-1 flex-col">
                 <div class="flex items-center justify-between gap-3 border-b-2 border-ink px-5 py-3 font-mono text-[12px] uppercase tracking-[.1em]">
-                  <span>Merch · Nr. {{ card.number }}</span>
+                  <span>Shop · Nr. {{ card.number }}</span>
                   <span class="font-medium">{{ card.price }}</span>
                 </div>
                 <div class="flex flex-1 flex-col gap-5 p-5 sm:p-6">
@@ -75,7 +77,7 @@ interface ProductCard {
 
                   @if (card.options.length) {
                     <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
-                      <legend class="mb-2.5 p-0 font-mono text-[12px] uppercase tracking-[.1em] text-forest">Größe wählen</legend>
+                      <legend class="mb-2.5 p-0 font-mono text-[12px] uppercase tracking-[.1em] text-forest">{{ card.optionName }} wählen</legend>
                       <div class="flex flex-wrap gap-2">
                         @for (variant of card.options; track variant.id) {
                           <label
@@ -106,7 +108,7 @@ interface ProductCard {
                         target="_blank"
                         rel="noopener noreferrer"
                         class="rounded-full bg-ink px-[26px] py-3.5 text-center font-semibold text-paper hover:bg-moss">
-                        Kaufen<span class="sr-only"> – {{ card.product.title }}{{ card.selected!.title ? ', Größe ' + card.selected!.title : '' }}</span>
+                        Kaufen<span class="sr-only"> – {{ card.product.title }}{{ card.selected!.title && card.options.length ? ', ' + card.optionName + ' ' + card.selected!.title : '' }}</span>
                       </a>
                     } @else {
                       <span class="rounded-full border-2 border-ink/30 px-[24px] py-3 font-semibold text-ink/50">Ausverkauft</span>
@@ -134,7 +136,7 @@ export class ShopSectionComponent {
   // undefined while loading
   readonly products = input<ShopProduct[] | undefined>();
 
-  // Size picked per product (handle -> variant id); otherwise the first available one
+  // Variant picked per product (handle -> variant id); otherwise the first available one
   private readonly picked = signal<Record<string, string>>({});
 
   protected readonly loading = computed(() => this.products() === undefined);
@@ -151,6 +153,7 @@ export class ShopSectionComponent {
         product,
         number: String(index + 1).padStart(2, '0'),
         options: product.variants.length > 1 ? product.variants : [],
+        optionName: product.optionName?.trim() || 'Ausführung',
         selected,
         price: shown ? formatPrice(shown.price) : ''
       };

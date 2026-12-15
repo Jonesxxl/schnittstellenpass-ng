@@ -97,8 +97,8 @@ describe('ContentService', () => {
     }
 
     it('should read the texts, the switch and the shop address', () => {
-      expect(loadShop({ enabled: true, eyebrow: ' Fanartikel ', headline: 'Merch', intro: 'Text', shopUrl: 'https://shop.example.de/' })).toEqual({
-        enabled: true, eyebrow: 'Fanartikel', headline: 'Merch', intro: 'Text', shopUrl: 'https://shop.example.de'
+      expect(loadShop({ enabled: true, eyebrow: ' Neu im Shop ', headline: 'Next Win', intro: 'Text', shopUrl: 'https://shop.example.de/' })).toEqual({
+        enabled: true, eyebrow: 'Neu im Shop', headline: 'Next Win', intro: 'Text', shopUrl: 'https://shop.example.de'
       });
     });
 

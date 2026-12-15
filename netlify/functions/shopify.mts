@@ -1,5 +1,5 @@
 /**
- * Merch preview for the "Shop" section: the products of one Shopify collection.
+ * Product preview for the "Shop" section: the products of one Shopify collection.
  *
  *   GET /.netlify/functions/shopify                        -> { products: [...] }
  *   GET /.netlify/functions/shopify?image=<handle>&v=<id>  -> picture of one product
@@ -24,7 +24,7 @@
 export const API_VERSION = '2026-10';
 // Products shown on the site; the section is laid out for one to six
 export const PRODUCT_COUNT = 6;
-// Sizes and colours per product; more would not fit the selection
+// Variants (e.g. sizes or editions) per product; more would not fit the selection
 const VARIANT_COUNT = 30;
 // Width of the product pictures; the cards are at most about 600 px wide
 const IMAGE_WIDTH = 900;
@@ -46,6 +46,8 @@ export interface ShopProduct {
   url: string;
   image: { src: string; alt: string; width: number | null; height: number | null } | null;
   available: boolean;
+  // Name of the choice between the variants, e.g. "Größe" or "Ausgabe"; '' with a single variant
+  optionName: string;
   variants: ShopVariant[];
 }
 
@@ -63,6 +65,7 @@ interface StorefrontProduct {
   onlineStoreUrl: string | null;
   availableForSale: boolean;
   featuredImage: StorefrontImage | null;
+  options: { name: string }[];
   variants: {
     nodes: {
       id: string;
@@ -90,6 +93,7 @@ const PRODUCTS_QUERY = `
           onlineStoreUrl
           availableForSale
           featuredImage { id url altText width height }
+          options(first: 3) { name }
           variants(first: $variants) {
             nodes { id title availableForSale price { amount currencyCode } }
           }
@@ -212,6 +216,7 @@ export function toProducts(nodes: StorefrontProduct[], origin: string): ShopProd
         }
         : null,
       available: product.availableForSale && variants.some(variant => variant.available),
+      optionName: variants.length > 1 ? (product.options ?? []).map(option => option.name).join(' / ') : '',
       variants
     }];
   });

@@ -57,7 +57,7 @@ export class HomeComponent {
     defaultValue: DEFAULT_SOCIAL
   });
 
-  // Merch section: switched on in the CMS, products from Shopify in the browser only (the
+  // Shop section: switched on in the CMS, products from Shopify in the browser only (the
   // prerendered HTML shows the loading state); hidden if the shop is empty or unreachable
   protected readonly shopContent = rxResource({
     stream: () => this.shopService.getContent(),

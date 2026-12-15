@@ -174,7 +174,7 @@ collections:
               - { label: "Zusatz-Tafel (optional)", name: "extra", widget: "string", required: false, hint: "Kleine Tafel unter dem Wert wie die Nachspielzeit-Anzeige im Stadion, zum Beispiel „Nachspielzeit“. Ein „+“ wird davor gesetzt.", pattern: ["^.{0,14}$", "Bitte höchstens 14 Zeichen."] }
 
       - name: "shop"
-        label: "5 · Shop (Merch)"
+        label: "5 · Shop"
         file: "public/content/shop.json"
         format: "json"
         fields:
@@ -194,7 +194,7 @@ collections:
           - label: "Text rechts neben der Überschrift"
             name: "intro"
             widget: "text"
-            hint: "Ein bis zwei Sätze. Preise, Größen und Fotos kommen aus Shopify und werden dort gepflegt."
+            hint: "Ein bis zwei Sätze. Produkte, Preise, Ausführungen und Fotos kommen aus Shopify und werden dort gepflegt."
             pattern: ["^[\\s\\S]{1,220}$", "Bitte höchstens 220 Zeichen."]
           - label: "Adresse des Shops"
             name: "shopUrl"

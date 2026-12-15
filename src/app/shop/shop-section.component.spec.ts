@@ -4,13 +4,14 @@ import { DEFAULT_SHOP, ShopContent } from '../services/content.service';
 import { ShopProduct, ShopVariant } from '../services/shop.service';
 
 describe('ShopSectionComponent', () => {
-  const content: ShopContent = { ...DEFAULT_SHOP, enabled: true, eyebrow: 'Fanartikel', headline: 'Merch', intro: 'Intro aus dem CMS', shopUrl: 'https://shop.example.de' };
+  const content: ShopContent = { ...DEFAULT_SHOP, enabled: true, eyebrow: 'Neu im Shop', headline: 'Next Win', intro: 'Intro aus dem CMS', shopUrl: 'https://shop.example.de' };
 
   const variant = (id: string, title: string, available = true, amount = '29.0'): ShopVariant => ({
     id, title, available, price: { amount, currencyCode: 'EUR' }, cartUrl: `https://shop.example.de/cart/${id}:1`
   });
   const product = (handle: string, variants: ShopVariant[], overrides: Partial<ShopProduct> = {}): ShopProduct => ({
     handle,
+    optionName: variants.length > 1 ? 'Größe' : '',
     title: `Produkt ${handle}`,
     url: `https://shop.example.de/products/${handle}`,
     image: { src: `/.netlify/functions/shopify?image=${handle}&v=1`, alt: `Foto ${handle}`, width: 800, height: 800 },
@@ -36,7 +37,7 @@ describe('ShopSectionComponent', () => {
 
   it('should show the texts from the CMS and link to the shop', () => {
     const root = render([shirt]);
-    expect(text(root.querySelector('h2'))).toBe('Merch');
+    expect(text(root.querySelector('h2'))).toBe('Next Win');
     expect(text(root.querySelector('p'))).toBe('Intro aus dem CMS');
     const shopLink = Array.from(root.querySelectorAll('a')).find(link => text(link) === 'Zum Shop →')!;
     expect(shopLink.getAttribute('href')).toBe('https://shop.example.de');
@@ -56,7 +57,7 @@ describe('ShopSectionComponent', () => {
     expect(text(card.querySelector('h3'))).toBe('Produkt shirt');
     expect(card.querySelector('img')!.getAttribute('src')).toBe('/.netlify/functions/shopify?image=shirt&v=1');
     expect(card.querySelector('img')!.getAttribute('alt')).toBe('Foto shirt');
-    expect(text(card)).toContain('Merch · Nr. 01');
+    expect(text(card)).toContain('Shop · Nr. 01');
     expect(text(card)?.replace(/\s/g, ' ')).toContain('29,00 €');
     expect(buyLink(root)!.getAttribute('href')).toBe('https://shop.example.de/cart/12:1');
   });
@@ -78,11 +79,22 @@ describe('ShopSectionComponent', () => {
     expect(text(root.querySelector('article'))?.replace(/\s/g, ' ')).toContain('31,00 €');
   });
 
-  it('should not offer a size selection for a product without options', () => {
-    const root = render([product('schal', [variant('7', '')])]);
+  it('should not offer a selection for a product without options, like the journal', () => {
+    const root = render([product('next-win', [variant('7', '')])]);
     expect(sizes(root)).toEqual([]);
     expect(root.querySelector('fieldset')).toBeNull();
-    expect(text(buyLink(root))).toBe('Kaufen – Produkt schal');
+    expect(text(buyLink(root))).toBe('Kaufen – Produkt next-win');
+  });
+
+  it('should name the selection after the option in Shopify', () => {
+    const root = render([product('journal', [variant('31', 'Kinder'), variant('32', 'Jugend')], { optionName: 'Ausgabe' })]);
+    expect(text(root.querySelector('legend'))).toBe('Ausgabe wählen');
+    expect(text(buyLink(root))).toBe('Kaufen – Produkt journal, Ausgabe Kinder');
+  });
+
+  it('should show the whole product photo, e.g. a book cover in portrait format', () => {
+    const root = render([shirt]);
+    expect(root.querySelector('article img')!.classList).toContain('object-contain');
   });
 
   it('should mark sold-out products and offer no purchase', () => {

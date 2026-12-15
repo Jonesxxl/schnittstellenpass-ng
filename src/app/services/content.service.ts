@@ -44,7 +44,7 @@ export interface SocialContent {
   headline: string;
 }
 
-// Texts of the merch section; the products themselves come from Shopify
+// Texts of the shop section; the products themselves come from Shopify
 export interface ShopContent {
   // Section and navigation entry switched on
   enabled: boolean;
@@ -99,9 +99,9 @@ export const DEFAULT_SOCIAL: SocialContent = {
 // Off until the shop is set up: the site does not even ask for products then
 export const DEFAULT_SHOP: ShopContent = {
   enabled: false,
-  eyebrow: 'Fanartikel',
-  headline: 'Merch',
-  intro: 'Für die Kurve, die Kabine und den Sportplatz um die Ecke. Bestellt und bezahlt wird in unserem Shop bei Shopify.',
+  eyebrow: 'Neu im Shop',
+  headline: 'Next Win',
+  intro: 'Das Fußballjournal für Kinder und Jugendliche: Hier halten sie fest, was für sie auf und neben dem Platz zählt. Bestellt wird in unserem Shop bei Shopify.',
   shopUrl: LINKS.shop
 };
 

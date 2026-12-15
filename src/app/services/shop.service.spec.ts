@@ -8,12 +8,12 @@ describe('ShopService', () => {
   let httpMock: HttpTestingController;
 
   const product: ShopProduct = {
-    handle: 'trikot',
-    title: 'Trikot',
-    url: 'https://shop.example.de/products/trikot',
-    image: { src: '/.netlify/functions/shopify?image=trikot&v=1', alt: 'Trikot', width: 800, height: 800 },
+    handle: 'next-win',
+    title: 'NEXT WIN – Das Fußballjournal',
+    url: 'https://shop.example.de/products/next-win',
+    image: { src: '/.netlify/functions/shopify?image=next-win&v=1', alt: 'Cover von NEXT WIN', width: 800, height: 800 },
     available: true,
-    variants: [{ id: '1', title: 'M', price: { amount: '29.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/1:1' }]
+    variants: [{ id: '1', title: '', price: { amount: '29.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/1:1' }]
   };
 
   beforeEach(() => {

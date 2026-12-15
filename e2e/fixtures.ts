@@ -41,27 +41,32 @@ export const INSTAGRAM_POSTS = [
   image: `/.netlify/functions/instagram?image=${i}`
 }));
 
-/** Products as the Shopify function returns them: a shirt in sizes and a scarf without options */
+/**
+ * Products as the Shopify function returns them: the football journal NEXT WIN without
+ * options, and a test product with a choice of editions (one sold out)
+ */
 export const SHOP_PRODUCTS = [
   {
-    handle: 'testshirt',
-    title: 'Testshirt Schnittstelle',
-    url: 'https://shop.example.de/products/testshirt',
-    image: { src: '/.netlify/functions/shopify?image=testshirt&v=1', alt: 'Testshirt von vorne', width: 1200, height: 1200 },
+    handle: 'next-win-fussballjournal',
+    title: 'NEXT WIN – Das Fußballjournal',
+    url: 'https://shop.example.de/products/next-win-fussballjournal',
+    image: { src: '/.netlify/functions/shopify?image=next-win-fussballjournal&v=1', alt: 'Cover des Fußballjournals NEXT WIN', width: 1200, height: 1600 },
     available: true,
-    variants: [
-      { id: '101', title: 'S', price: { amount: '29.0', currencyCode: 'EUR' }, available: false, cartUrl: 'https://shop.example.de/cart/101:1' },
-      { id: '102', title: 'M', price: { amount: '29.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/102:1' },
-      { id: '103', title: 'XXL', price: { amount: '32.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/103:1' }
-    ]
+    optionName: '',
+    variants: [{ id: '201', title: '', price: { amount: '24.9', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/201:1' }]
   },
   {
-    handle: 'testschal',
-    title: 'Testschal',
-    url: 'https://shop.example.de/products/testschal',
-    image: { src: '/.netlify/functions/shopify?image=testschal&v=1', alt: 'Testschal', width: 1200, height: 1200 },
+    handle: 'testprodukt-mit-auswahl',
+    title: 'Testprodukt mit Auswahl',
+    url: 'https://shop.example.de/products/testprodukt-mit-auswahl',
+    image: { src: '/.netlify/functions/shopify?image=testprodukt-mit-auswahl&v=1', alt: 'Testprodukt', width: 1200, height: 1200 },
     available: true,
-    variants: [{ id: '201', title: '', price: { amount: '19.5', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/201:1' }]
+    optionName: 'Ausgabe',
+    variants: [
+      { id: '101', title: 'Klein', price: { amount: '19.0', currencyCode: 'EUR' }, available: false, cartUrl: 'https://shop.example.de/cart/101:1' },
+      { id: '102', title: 'Mittel', price: { amount: '19.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/102:1' },
+      { id: '103', title: 'Groß', price: { amount: '22.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/103:1' }
+    ]
   }
 ];
 

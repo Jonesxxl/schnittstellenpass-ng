@@ -22,6 +22,8 @@ export interface ShopProduct {
   // Same-origin URL: pictures are served through the function, not by Shopify's CDN
   image: { src: string; alt: string; width: number | null; height: number | null } | null;
   available: boolean;
+  // Name of the choice between the variants, e.g. "Größe" or "Ausgabe"; '' with a single variant
+  optionName?: string;
   variants: ShopVariant[];
 }
 
@@ -44,7 +46,7 @@ export class ShopService {
   }
 
   /**
-   * Products of the merch collection; empty if the shop cannot be loaded,
+   * Products of the shop's collection; empty if the shop cannot be loaded,
    * in which case the section and its navigation entry stay hidden
    */
   getProducts(): Observable<ShopProduct[]> {

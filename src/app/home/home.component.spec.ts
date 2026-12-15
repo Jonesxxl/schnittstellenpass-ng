@@ -34,11 +34,11 @@ describe('HomeComponent', () => {
     image: `/.netlify/functions/instagram?image=${id}`
   });
 
-  const shopOn: ShopContent = { ...DEFAULT_SHOP, enabled: true, headline: 'Merch aus dem CMS', shopUrl: 'https://shop.example.de' };
+  const shopOn: ShopContent = { ...DEFAULT_SHOP, enabled: true, headline: 'Next Win aus dem CMS', shopUrl: 'https://shop.example.de' };
   const shopProduct: ShopProduct = {
-    handle: 'trikot',
-    title: 'Trikot',
-    url: 'https://shop.example.de/products/trikot',
+    handle: 'next-win',
+    title: 'NEXT WIN – Das Fußballjournal',
+    url: 'https://shop.example.de/products/next-win',
     image: null,
     available: true,
     variants: [{ id: '1', title: '', price: { amount: '29.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/1:1' }]
@@ -245,8 +245,8 @@ describe('HomeComponent', () => {
     it('should show the products between host and Instagram when switched on', async () => {
       const root = await render(of(latestSix), true, of([]), of(null), { content: shopOn, products: of([shopProduct]) });
       expect(sectionIds(root)).toEqual(['top', 'live', 'folgen', 'ueber', 'shop', 'social']);
-      expect(text(root, '#shop h2')).toBe('Merch aus dem CMS');
-      expect(text(root, '#shop h3')).toBe('Trikot');
+      expect(text(root, '#shop h2')).toBe('Next Win aus dem CMS');
+      expect(text(root, '#shop h3')).toBe('NEXT WIN – Das Fußballjournal');
     });
 
     it('should show a loading state until the products have arrived', async () => {

@@ -15,6 +15,7 @@ function product(handle: string, overrides: Record<string, unknown> = {}) {
     onlineStoreUrl: `https://shop.example.de/products/${handle}`,
     availableForSale: true,
     featuredImage: { id: 'gid://shopify/ProductImage/4711', url: 'https://cdn.shopify.com/s/files/1/0001/files/shirt.jpg', altText: 'Shirt von vorne', width: 1200, height: 1500 },
+    options: [{ name: 'Größe' }],
     variants: {
       nodes: [
         { id: 'gid://shopify/ProductVariant/101', title: 'S', availableForSale: false, price: { amount: '29.0', currencyCode: 'EUR' } },
@@ -70,6 +71,7 @@ describe('Shopify-Function', () => {
       url: 'https://shop.example.de/products/trikot',
       image: { src: '/.netlify/functions/shopify?image=trikot&v=4711', alt: 'Shirt von vorne', width: 1200, height: 1500 },
       available: true,
+      optionName: 'Größe',
       variants: [
         { id: '101', title: 'S', price: { amount: '29.0', currencyCode: 'EUR' }, available: false, cartUrl: 'https://shop.example.de/cart/101:1' },
         { id: '102', title: 'M', price: { amount: '29.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/102:1' }
@@ -104,6 +106,7 @@ describe('Shopify-Function', () => {
     assert.equal(products[0].url, `https://${STORE}/products/schal`);
     assert.equal(products[0].image, null);
     assert.equal(products[0].variants[0].title, '');
+    assert.equal(products[0].optionName, '');
     assert.equal(products[0].variants[0].cartUrl, `https://${STORE}/cart/7:1`);
   });
 
