@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, Subject, of } from 'rxjs';
 import { InstagramFeedComponent, SLIDE_DURATION } from './instagram-feed.component';
 import { chipLabel, headlineCaption, shorten } from './instagram-caption';
@@ -17,6 +17,11 @@ describe('InstagramFeedComponent', () => {
 
   let fixture: ComponentFixture<InstagramFeedComponent>;
 
+  // The carousel runs on setTimeout and Date.now(); the mock clock moves both
+  beforeEach(() => jasmine.clock().install().mockDate(new Date('2026-09-20T18:00:00Z')));
+  afterEach(() => jasmine.clock().uninstall());
+  const tick = (ms: number) => jasmine.clock().tick(ms);
+
   function render(posts: Observable<InstagramPost[]>): HTMLElement {
     TestBed.configureTestingModule({
       imports: [InstagramFeedComponent],
@@ -29,10 +34,9 @@ describe('InstagramFeedComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  // Stops the carousel timer and drains the change detection timers fakeAsync would complain about
+  // Stops the carousel timer
   function finish(): void {
     fixture.destroy();
-    flush();
   }
 
   const active = () => fixture.componentInstance.active();
@@ -40,7 +44,7 @@ describe('InstagramFeedComponent', () => {
   const module = (root: HTMLElement) => root.querySelector<HTMLElement>('[aria-busy]')!;
   const text = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim();
 
-  it('should advance to the next post every 5 seconds and wrap around', fakeAsync(() => {
+  it('should advance to the next post every 5 seconds and wrap around', () => {
     const root = render(of(fourPosts));
     expect(active()).toBe(0);
 
@@ -55,9 +59,9 @@ describe('InstagramFeedComponent', () => {
     expect(rows(root)[0].getAttribute('aria-pressed')).toBe('true');
     expect(fixture.componentInstance.cycle()).toBe(4);
     finish();
-  }));
+  });
 
-  it('should activate a post on click and restart the interval', fakeAsync(() => {
+  it('should activate a post on click and restart the interval', () => {
     const root = render(of(fourPosts));
     tick(3000);
 
@@ -73,9 +77,9 @@ describe('InstagramFeedComponent', () => {
     tick(1);
     expect(active()).toBe(3);
     finish();
-  }));
+  });
 
-  it('should not advance while hovered and continue with the remaining time afterwards', fakeAsync(() => {
+  it('should not advance while hovered and continue with the remaining time afterwards', () => {
     const root = render(of(fourPosts));
     tick(2000);
 
@@ -93,9 +97,9 @@ describe('InstagramFeedComponent', () => {
     tick(1);
     expect(active()).toBe(1);
     finish();
-  }));
+  });
 
-  it('should not advance while a row has keyboard focus and move with the arrow keys', fakeAsync(() => {
+  it('should not advance while a row has keyboard focus and move with the arrow keys', () => {
     const root = render(of(fourPosts));
     const [first] = rows(root);
 
@@ -110,9 +114,9 @@ describe('InstagramFeedComponent', () => {
     tick(SLIDE_DURATION * 2);
     expect(active()).toBe(0);
     finish();
-  }));
+  });
 
-  it('should stop carousel and ticker with the pause button until continued', fakeAsync(() => {
+  it('should stop carousel and ticker with the pause button until continued', () => {
     const root = render(of(fourPosts));
     const toggle = () => root.querySelector<HTMLButtonElement>('button:not([aria-pressed])')!;
     tick(2000);
@@ -137,9 +141,9 @@ describe('InstagramFeedComponent', () => {
     tick(SLIDE_DURATION - 2000);
     expect(active()).toBe(1);
     finish();
-  }));
+  });
 
-  it('should not advance automatically if the user prefers reduced motion', fakeAsync(() => {
+  it('should not advance automatically if the user prefers reduced motion', () => {
     spyOn(window, 'matchMedia').and.returnValue({
       matches: true,
       addEventListener: () => undefined,
@@ -152,9 +156,9 @@ describe('InstagramFeedComponent', () => {
     // Nothing moves, so there is nothing to pause
     expect(root.querySelector('button:not([aria-pressed])')).toBeNull();
     finish();
-  }));
+  });
 
-  it('should load only the first picture eagerly and describe each picture by its caption', fakeAsync(() => {
+  it('should load only the first picture eagerly and describe each picture by its caption', () => {
     const root = render(of([post('1', 'Neue Folge ist online. Jetzt reinhören #podcast'), post('2', '', 'VIDEO')]));
     const images = Array.from(root.querySelectorAll('img'));
 
@@ -165,18 +169,18 @@ describe('InstagramFeedComponent', () => {
     expect(images[0].getAttribute('alt')).toBe('Neue Folge ist online');
     expect(images[1].getAttribute('alt')).toBe('Instagram-Beitrag von Schnittstellenpass');
     finish();
-  }));
+  });
 
-  it('should reduce progress bars and rows to the number of posts', fakeAsync(() => {
+  it('should reduce progress bars and rows to the number of posts', () => {
     const root = render(of([post('1'), post('2')]));
 
     expect(rows(root).length).toBe(2);
     expect(root.querySelectorAll('#kabine-stage [aria-hidden="true"] > span').length).toBe(2);
     expect(root.textContent).toContain('01 / 02');
     finish();
-  }));
+  });
 
-  it('should show placeholders in the same layout while loading', fakeAsync(() => {
+  it('should show placeholders in the same layout while loading', () => {
     const root = render(new Subject<InstagramPost[]>());
 
     expect(module(root).getAttribute('aria-busy')).toBe('true');
@@ -184,9 +188,9 @@ describe('InstagramFeedComponent', () => {
     expect(rows(root).length).toBe(0);
     expect(root.querySelector('a[href="https://www.instagram.com/schnittstellenpass/"]')).not.toBeNull();
     finish();
-  }));
+  });
 
-  it('should link to Instagram if the feed has no posts', fakeAsync(() => {
+  it('should link to Instagram if the feed has no posts', () => {
     const root = render(of([]));
 
     expect(module(root).getAttribute('aria-busy')).toBe('false');
@@ -194,7 +198,7 @@ describe('InstagramFeedComponent', () => {
     expect(text(root.querySelector('a[href="https://www.instagram.com/schnittstellenpass/"]'))).toBe('Direkt auf Instagram →');
     expect(rows(root).length).toBe(0);
     finish();
-  }));
+  });
 });
 
 describe('Instagram captions', () => {

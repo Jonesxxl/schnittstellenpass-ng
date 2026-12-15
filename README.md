@@ -1,6 +1,8 @@
 # Schnittstellenpass
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.3.0.
+Website of the Schnittstellenpass football podcast: an [Angular](https://angular.dev) 22 single-page app, prerendered at build time and hosted on Netlify, with texts editable through Decap CMS. The app runs without zone.js (zoneless change detection, the default since Angular 21); component state lives in signals.
+
+Use the Node version from `.nvmrc` (Node 24) and run `npm ci` once.
 
 ## Spotify API Configuration
 
@@ -88,7 +90,7 @@ The four tiles in the "Aus der Kabine" section show the latest Instagram posts. 
 
 ## Development server
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+Run `npm start` (or `npx ng serve`) for a dev server and open `http://localhost:4200/`. The app reloads when a source file changes. The Netlify functions are not available there, so Spotify and Instagram show their fallback content; use `npx netlify dev` for those (see above).
 
 ## Decap CMS (Admin UI)
 
@@ -138,15 +140,15 @@ Decap CMS itself is served from this site (`public/vendor/decap-cms-<version>/`)
 
 ## Code scaffolding
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+Run `npx ng generate component component-name` to generate a new component (standalone by default). You can also use `npx ng generate directive|pipe|service|guard|interface|enum`.
 
 ## Build
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+Run `npm run build`. It reads the podcast feed (`scripts/fetch-feed.mjs`), loads the latest episodes from Spotify if credentials are set (`scripts/fetch-episodes.mjs`) and then runs `ng build`, which prerenders the pages. The output is stored in `dist/`.
 
 ## Running unit tests
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+Run `npx ng test --watch=false --browsers=ChromeHeadless` to execute the unit tests once with [Karma](https://karma-runner.github.io) and Jasmine, as CI does; `npx ng test` keeps watching. The tests run zoneless as well: for timers, use `jasmine.clock()` instead of `fakeAsync`, which needs zone.js.
 
 ## Running end-to-end tests
 
@@ -180,4 +182,4 @@ In Claude Code on the web, Chromium is preinstalled: set `PLAYWRIGHT_CHROMIUM_EX
 
 ## Further help
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+To get more help on the Angular CLI use `npx ng help` or see the [Angular CLI reference](https://angular.dev/cli).
