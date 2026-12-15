@@ -46,7 +46,7 @@ test.describe('Startseite', () => {
       const nextWin = page.locator('#next-win');
       await expect(nextWin.getByRole('link', { name: /NEXT WIN entdecken/ })).toHaveAttribute(
         'href',
-        'https://equjej-af.myshopify.com/products/next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche'
+        'https://shop.schnittstellenpass.de/products/next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche'
       );
       await page.waitForLoadState('networkidle');
       await expect(nextWin.getByText('€')).toHaveCount(0);
