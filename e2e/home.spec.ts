@@ -21,9 +21,9 @@ test.describe('Startseite', () => {
     await expect(buy).toHaveAttribute('target', '_blank');
     await expect(buy).toHaveAccessibleName('Jetzt kaufen – NEXT WIN Fußballjournal (öffnet in neuem Tab)');
     await expect(nextWin.getByRole('link', { name: /Mehr zum Journal/ })).toHaveAttribute('href', SHOP_PRODUCTS[0].url);
-    // Between the host and Instagram
-    const order = await page.locator('#ueber, #next-win, #social').evaluateAll(sections => sections.map(section => section.id));
-    expect(order).toEqual(['ueber', 'next-win', 'social']);
+    // Last on the page, below Instagram ("Aus der Kabine")
+    const order = await page.locator('#social, #next-win').evaluateAll(sections => sections.map(section => section.id));
+    expect(order).toEqual(['social', 'next-win']);
   });
 
   test('verlinkt NEXT WIN auf die Produktseite, wenn das Journal ausverkauft ist', async ({ page }) => {
