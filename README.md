@@ -100,7 +100,7 @@ The section "NEXT WIN" on the start page (`#next-win`, between host and Instagra
    - `SHOPIFY_STORE_DOMAIN` – the shop's myshopify.com address, currently `equjej-af.myshopify.com` (not a custom domain)
    - `SHOPIFY_COLLECTION_HANDLE` – handle of the collection
    - `SHOPIFY_STOREFRONT_TOKEN` – optional, the public access token from step 1
-4. **Own domain** `shop.schnittstellenpass.de`: add a DNS record `CNAME shop → shops.myshopify.com` where schnittstellenpass.de is managed, connect it in Shopify under *Settings → Domains → Connect existing domain* and make it the primary domain. The cart links follow the primary domain automatically, and Shopify forwards the myshopify.com product link; `SHOPIFY_STORE_DOMAIN` stays the myshopify.com address.
+4. **Own domain** `shop.schnittstellenpass.de`: add a DNS record `CNAME shop → shops.myshopify.com` where schnittstellenpass.de is managed, connect it in Shopify under *Settings → Domains → Connect existing domain* and make it the primary domain. The cart links follow the primary domain automatically; the fallback link to the product page (`LINKS.nextWin`) uses the own domain. `SHOPIFY_STORE_DOMAIN` stays the myshopify.com address.
 5. Trigger a deploy so the function picks up the variables and check `https://schnittstellenpass.de/.netlify/functions/shopify` (JSON with `products`).
 
 ### Important Notes
@@ -194,7 +194,7 @@ npx playwright install chromium   # once, downloads the browser
 npm run e2e                       # builds the site with the test feed, then runs all tests
 npx playwright test               # runs the tests again on the last build
 npm run e2e:ui                    # interactive mode: pick tests, watch them, inspect each step
-npx playwright show-report        # report of the last run, with traces of failed tests
+npx playwright show-report        # report of the last run (traces of failed tests: rerun them with --trace on)
 ```
 
 How they work:

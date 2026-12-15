@@ -20,13 +20,16 @@ export default defineConfig({
   forbidOnly: CI,
   // A failing test is a finding, not something to retry away
   retries: 0,
-  workers: CI ? 2 : undefined,
+  // GitHub's runners for public repositories have 4 cores
+  workers: CI ? 4 : undefined,
   reporter: CI ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: `http://localhost:${PORT}`,
     locale: 'de-DE',
     timezoneId: 'Europe/Berlin',
-    trace: 'retain-on-failure',
+    // Recording every test costs about a quarter of the run, so only in CI; locally a
+    // failed test is rerun with --trace on
+    trace: CI ? 'retain-on-failure' : 'off',
     screenshot: 'only-on-failure',
     // Optional: a Chromium that is already installed (e.g. in Claude Code on the web)
     launchOptions: { executablePath: process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] || undefined }
@@ -38,9 +41,10 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
     },
     {
-      // Site only: the CMS is meant for desktop
+      // Site only: the CMS is meant for desktop, and the SEO tests read the HTML
+      // without JavaScript, which does not depend on the screen
       name: 'mobile',
-      testIgnore: /cms/,
+      testIgnore: /cms|seo/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
     },
     ...(CMS_EDITOR ? [{ name: 'cms-editor', testMatch: /cms-editor/, use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }] : [])

@@ -46,7 +46,7 @@ test.describe('Startseite', () => {
       const nextWin = page.locator('#next-win');
       await expect(nextWin.getByRole('link', { name: /NEXT WIN entdecken/ })).toHaveAttribute(
         'href',
-        'https://equjej-af.myshopify.com/products/next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche'
+        'https://shop.schnittstellenpass.de/products/next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche'
       );
       await page.waitForLoadState('networkidle');
       await expect(nextWin.getByText('€')).toHaveCount(0);
@@ -108,11 +108,14 @@ test.describe('Startseite', () => {
   });
 
   test('schaltet die Instagram-Beiträge von selbst weiter', async ({ page }) => {
+    // The page's clock is controlled, so the test does not wait the 5 seconds for real
+    await page.clock.install();
     await page.goto('/');
     const posts = page.getByRole('group', { name: 'Neueste Instagram-Beiträge' }).getByRole('button');
     await expect(posts.nth(0)).toHaveAttribute('aria-pressed', 'true');
     // Every 5 seconds, also without Zone.js: the timer updates a signal, which renders
-    await expect(posts.nth(1)).toHaveAttribute('aria-pressed', 'true', { timeout: 8000 });
+    await page.clock.runFor(5_000);
+    await expect(posts.nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#kabine-stage')).toHaveAttribute('href', INSTAGRAM_POSTS[1].permalink);
   });
 
