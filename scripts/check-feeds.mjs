@@ -10,6 +10,9 @@
  * A check that fails is tried once more a minute later, so a brief hiccup
  * does not raise an alarm.
  *
+ * An answer marked with X-Instagram-Fallback counts as a failure: the
+ * Instagram function then serves its saved posts because Instagram failed.
+ *
  * Prints a Markdown report (used as the issue text) and exits with 1 if a
  * feed failed.
  */
@@ -43,6 +46,11 @@ async function runOnce(check) {
     const text = await response.text();
     if (!response.ok) {
       return { ok: false, detail: `Status ${response.status}: \`${text.slice(0, 200)}\`` };
+    }
+    // The function answered with the last saved posts because Instagram failed:
+    // visitors still see the tiles, but the feed is out of date
+    if (response.headers.get('x-instagram-fallback')) {
+      return { ok: false, detail: `Instagram antwortet nicht, die Seite zeigt die zuletzt gespeicherten ${check.what[1]}` };
     }
     let count;
     try {

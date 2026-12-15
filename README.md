@@ -45,7 +45,9 @@ This application integrates with the Spotify Web API to fetch podcast episode da
 
 ## Instagram Feed ("Aus der Kabine")
 
-The four tiles in the "Aus der Kabine" section show the latest Instagram posts. The Netlify function `netlify/functions/instagram.mts` loads them from the Instagram API and also serves their images. Visitors therefore only talk to this site, never to Instagram or Meta, so no cookie consent is needed for the feed. Clicking a tile opens the post on Instagram. Without a token, or if Instagram cannot be reached, the tiles keep their placeholders.
+The four tiles in the "Aus der Kabine" section show the latest Instagram posts. The Netlify function `netlify/functions/instagram.mts` loads them from the Instagram API and also serves their images. Visitors therefore only talk to this site, never to Instagram or Meta, so no cookie consent is needed for the feed. Clicking a tile opens the post on Instagram. Without a token the tiles keep their placeholders.
+
+The function keeps the last good posts and their images in Netlify Blobs (store `instagram`, keys `fallback/…`). If Instagram rejects the token or cannot be reached, it serves those instead, so the tiles keep showing the latest known posts until the token is replaced. Such answers carry the header `X-Instagram-Fallback: true` and are cached for 5 minutes only; the daily feed check (below) reports them as an outage. Before the first successful request after a deploy nothing is saved, and the tiles show their placeholders on an error.
 
 ### Setup Instructions
 
@@ -84,6 +86,7 @@ The four tiles in the "Aus der Kabine" section show the latest Instagram posts. 
 
 `.github/workflows/feed-check.yml` checks every morning that the Instagram and Spotify functions on the live site deliver posts and episodes (`scripts/check-feeds.mjs`). Each request carries a unique query parameter, so it passes Netlify's CDN cache and really reaches Instagram and Spotify.
 
+- An Instagram answer from the saved posts (`X-Instagram-Fallback`) counts as a failure, although visitors still see posts.
 - If a feed fails (after one retry a minute later), the workflow opens an issue labelled `feed-ausfall`, assigned to the repository owner, so GitHub sends a mail. While it is open, no second issue is opened. When the feeds work again, the workflow closes it.
 - Run it by hand under *Actions → Feed-Check → Run workflow*, or locally with `node scripts/check-feeds.mjs`.
 - GitHub pauses scheduled workflows of public repositories after 60 days without commits and warns by mail beforehand. Re-enable it under *Actions → Feed-Check*.
