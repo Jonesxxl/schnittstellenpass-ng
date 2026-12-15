@@ -4,7 +4,7 @@ test.describe('Navigation', () => {
   test('springt aus der Hauptnavigation zu den Bereichen', async ({ page }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
-    for (const [label, id] of [['Folgen', 'folgen'], ['Über', 'ueber'], ['Social', 'social'], ['Live', 'live']]) {
+    for (const [label, id] of [['Folgen', 'folgen'], ['Über', 'ueber'], ['NEXT WIN', 'next-win'], ['Social', 'social'], ['Live', 'live']]) {
       await nav.getByRole('link', { name: label, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/#${id}$`));
       await expect(page.locator(`#${id}`)).toBeInViewport();

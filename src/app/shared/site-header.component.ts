@@ -18,7 +18,14 @@ import { LINKS } from './links';
         </a>
         <nav aria-label="Hauptnavigation" class="order-last flex w-full justify-between font-mono text-[12px] uppercase tracking-[.08em] sm:justify-start sm:gap-6 sm:text-[13px] md:order-none md:w-auto">
           @for (item of navItems; track item.fragment) {
-            <a routerLink="/" [fragment]="item.fragment" class="py-1.5 hover:text-moss md:py-0">{{ item.label }}</a>
+            @if (item.fragment === 'next-win') {
+              <!-- NEXT WIN in its own brand colours and type, like its logo -->
+              <a routerLink="/" [fragment]="item.fragment" aria-label="NEXT WIN" class="py-1.5 font-['Inter',sans-serif] font-bold tracking-[.02em] text-[#0C2039] hover:opacity-75 md:py-0"
+                >NEXT <span class="text-[#147451]">W</span><span class="text-[#A74C16]">I</span><span class="text-[#245EAA]">N</span></a
+              >
+            } @else {
+              <a routerLink="/" [fragment]="item.fragment" class="py-1.5 hover:text-moss md:py-0">{{ item.label }}</a>
+            }
           }
         </nav>
         <a [href]="links.spotify" target="_blank" rel="noopener noreferrer" class="rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-paper hover:bg-moss md:px-[18px] md:py-2.5 md:text-[14px]">Jetzt reinhören</a>
@@ -32,7 +39,8 @@ export class SiteHeaderComponent {
     { fragment: 'live', label: 'Live' },
     { fragment: 'folgen', label: 'Folgen' },
     { fragment: 'ueber', label: 'Über' },
-    { fragment: 'social', label: 'Social' }
+    { fragment: 'social', label: 'Social' },
+    { fragment: 'next-win', label: 'NEXT WIN' }
   ];
 
   private readonly document = inject(DOCUMENT);
