@@ -1,9 +1,22 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RevealDirective } from '../shared/reveal.directive';
+import { LINKS } from '../shared/links';
+import { ShopService, formatPrice } from '../services/shop.service';
 
 /** Shopify product page of the journal; the shop handles cart and checkout. */
-export const NEXT_WIN_SHOP_URL =
-  'https://equjej-af.myshopify.com/products/next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche';
+export const NEXT_WIN_SHOP_URL = LINKS.nextWin;
+const NEXT_WIN_HANDLE = NEXT_WIN_SHOP_URL.split('/products/')[1];
+
+interface Offer {
+  // Price as shown in Germany; "ab …" if the variants differ
+  price: string;
+  available: boolean;
+  // Straight to Shopify's cart with the journal; null if a variant must be chosen in the shop
+  cartUrl: string | null;
+  productUrl: string;
+}
 
 /**
  * NEXT WIN, Agy's football journal for kids, on the home page: a compact product
@@ -53,10 +66,29 @@ export const NEXT_WIN_SHOP_URL =
           </p>
           <p class="nw-claim">Was für dich ein Erfolg ist, entscheidest du.</p>
 
+          <!-- Price and "Kaufen" from Shopify (netlify/functions/shopify.mts), in the browser only; until then
+               and whenever the shop cannot be reached, the button leads to the product page -->
           <div class="nw-action">
-            <a class="nw-button" [href]="shopUrl" target="_blank" rel="noopener">NEXT WIN entdecken <span aria-hidden="true">→</span></a>
+            @if (offer(); as offer) {
+              <p class="nw-price">
+                {{ offer.price }}
+                @if (!offer.available) {
+                  <span class="nw-soldout">Gerade ausverkauft</span>
+                }
+              </p>
+              @if (offer.cartUrl) {
+                <a class="nw-button" [href]="offer.cartUrl" target="_blank" rel="noopener">Jetzt kaufen<span class="sr-only"> – NEXT WIN Fußballjournal</span> <span aria-hidden="true">→</span></a>
+              } @else {
+                <a class="nw-button" [href]="offer.productUrl" target="_blank" rel="noopener">NEXT WIN entdecken <span aria-hidden="true">→</span></a>
+              }
+            } @else {
+              <a class="nw-button" [href]="shopUrl" target="_blank" rel="noopener">NEXT WIN entdecken <span aria-hidden="true">→</span></a>
+            }
             <p class="nw-facts">9 Wochen <span aria-hidden="true">|</span> 60 Sticker <span aria-hidden="true">|</span> Inklusive Armband</p>
           </div>
+          @if (offer()?.cartUrl) {
+            <a class="nw-more" [href]="offer()!.productUrl" target="_blank" rel="noopener">Mehr zum Journal im Shop</a>
+          }
         </div>
       </div>
     </section>
@@ -187,6 +219,10 @@ export const NEXT_WIN_SHOP_URL =
     }
     .nw-facts span { margin: 0 4px; color: rgb(12 32 57 / 0.35); }
 
+    .nw-price { margin: 0; font-size: 22px; font-weight: 700; text-align: center; }
+    .nw-soldout { display: block; font-size: 13px; color: var(--nw-orange); }
+    .nw-more { display: block; margin-top: 12px; text-align: center; font-size: 15px; font-weight: 700; color: var(--nw-navy); text-underline-offset: 3px; }
+
     @media (max-width: 359px) {
       .nw-facts { white-space: normal; }
     }
@@ -210,7 +246,7 @@ export const NEXT_WIN_SHOP_URL =
       .nw-text { font-size: 16px; }
       .nw-method { margin-top: 12px; }
       .nw-action { flex-direction: row; align-items: center; gap: 20px; margin-top: 24px; }
-      .nw-facts { text-align: left; }
+      .nw-facts, .nw-price, .nw-more { text-align: left; }
       .nw-photo { rotate: 1.5deg; }
     }
 
@@ -225,5 +261,36 @@ export const NEXT_WIN_SHOP_URL =
   `
 })
 export class NextWinTeaserComponent {
+  private readonly shopService = inject(ShopService);
+  private readonly platformId = inject(PLATFORM_ID);
+
   protected readonly shopUrl = NEXT_WIN_SHOP_URL;
+
+  // Loaded in the browser only, like the Spotify episodes; the prerendered page links to the product page
+  private readonly products = rxResource({
+    params: () => isPlatformBrowser(this.platformId) || undefined,
+    stream: () => this.shopService.getProducts()
+  });
+
+  /** The journal in the shop's collection, found by its handle (or the only product there) */
+  protected readonly offer = computed<Offer | null>(() => {
+    const products = this.products.hasValue() ? this.products.value() : [];
+    const journal = products.find(product => product.handle === NEXT_WIN_HANDLE) ?? (products.length === 1 ? products[0] : undefined);
+    if (!journal) {
+      return null;
+    }
+    const prices = journal.variants.map(variant => Number(variant.price.amount));
+    const cheapest = journal.variants[prices.indexOf(Math.min(...prices))];
+    const price = formatPrice(cheapest.price);
+    if (!price) {
+      return null;
+    }
+    const single = journal.variants.length === 1 ? journal.variants[0] : null;
+    return {
+      price: single || new Set(prices).size === 1 ? price : `ab ${price}`,
+      available: journal.available,
+      cartUrl: single?.available ? single.cartUrl : null,
+      productUrl: journal.url
+    };
+  });
 }

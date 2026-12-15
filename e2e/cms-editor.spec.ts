@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('zeigt die Bereiche der Startseite in ihrer Reihenfolge, mit Erklärung', async ({ page }) => {
-  const labels = ['1 · Begrüßung (ganz oben)', '2 · Live-Bereich & Banner', '3 · Neueste Folgen', '4 · Gastgeber', '5 · Shop', '6 · Instagram'];
+  const labels = ['1 · Begrüßung (ganz oben)', '2 · Live-Bereich & Banner', '3 · Neueste Folgen', '4 · Gastgeber', '5 · Instagram'];
   const text = await page.locator('body').innerText();
   const positions = labels.map(label => text.indexOf(label));
   expect(positions.every(position => position >= 0)).toBe(true);
@@ -62,8 +62,7 @@ for (const [label, selector] of [
   ['1 · Begrüßung (ganz oben)', '.sp-hero-title'],
   ['3 · Neueste Folgen', '.sp-rows'],
   ['4 · Gastgeber', '.sp-facts'],
-  ['5 · Shop', '.sp-products'],
-  ['6 · Instagram', '.sp-tiles']
+  ['5 · Instagram', '.sp-tiles']
 ]) {
   test(`zeigt die Vorschau für „${label}“`, async ({ page }) => {
     await page.getByText(label).click();

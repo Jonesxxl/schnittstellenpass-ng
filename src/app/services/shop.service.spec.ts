@@ -65,14 +65,6 @@ describe('ShopService', () => {
     expect(result).toEqual([]);
   });
 
-  it('should read the section texts from the CMS once', () => {
-    let enabled: boolean | undefined;
-    service.getContent().subscribe(content => enabled = content.enabled);
-    service.getContent().subscribe();
-    httpMock.expectOne('/content/shop.json').flush({ enabled: true });
-    expect(enabled).toBeTrue();
-  });
-
   it('should format prices the German way', () => {
     // Intl separates amount and sign with a non-breaking space
     expect(formatPrice({ amount: '29.0', currencyCode: 'EUR' }).replace(/\s/g, ' ')).toBe('29,00 €');

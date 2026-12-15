@@ -82,33 +82,34 @@ The function keeps the last good posts and their images in Netlify Blobs (store 
 - The post list is cached on the Netlify CDN for 15 minutes and the images for 7 days, so a new post can take up to about 15 minutes to appear.
 - For local development, put `INSTAGRAM_ACCESS_TOKEN` into `.env` and run `npx netlify dev`.
 
-## Merch shop (Shopify)
+## NEXT WIN and the Shopify shop
 
-The section "Shop" on the start page (`#shop`, between host and Instagram) previews the products of one Shopify collection. The shop itself runs on Shopify (own theme, own subdomain); the website only shows the products and links there.
+The section "NEXT WIN" on the start page (`#next-win`, between host and Instagram, `src/app/home/next-win-teaser.component.ts`) presents Agy's football journal in its own brand look. The shop itself runs on Shopify; the website shows the current price and links there.
 
-- `netlify/functions/shopify.mts` reads the products at request time from Shopify's Storefront API (title, price, sizes, availability, picture) and also serves the product pictures. Visitors' browsers never contact Shopify before they click, so the CSP stays at `'self'` and no cookie consent is needed.
-- "Kaufen" is a plain link to Shopify's cart permalink `https://<shop>/cart/<variant id>:1` and opens in a new tab; products with sizes get a size selection first. "Zum Shop" opens the shop's start page.
-- A change in Shopify (price, picture, new product) needs no new build: the list is cached for 5 minutes in the browser and 15 minutes on Netlify's CDN, pictures for a day and a week (their URL changes with a new picture).
-- The section and the navigation entry only appear when "Shop-Bereich anzeigen" is on in the CMS (*Startseite → 5 · Shop*) **and** the collection has products. If Shopify cannot be reached or the collection is empty, both stay hidden. While the switch is off, the site does not call the function at all.
+- `netlify/functions/shopify.mts` reads the products of one collection at request time from Shopify's Storefront API (title, price, variants, availability, picture) and can also serve the product pictures. The section picks the journal by its handle from `LINKS.nextWin` (`src/app/shared/links.ts`).
+- With the function answering: price, "Jetzt kaufen" (Shopify's cart permalink `https://<shop>/cart/<variant id>:1`, new tab) and "Mehr zum Journal im Shop". Sold out: "Gerade ausverkauft" and a link to the product page. Several variants: "ab …" and the product page, where the variant is chosen.
+- Without an answer (while loading, prerendered HTML, function not configured, Shopify down): the button "NEXT WIN entdecken" links to the product page.
+- Visitors' browsers never contact Shopify before they click, so the CSP stays at `'self'` and no cookie consent is needed.
+- A change in Shopify (price, stock) needs no new build: the answer is cached 5 minutes in the browser and 15 minutes on Netlify's CDN.
 
 ### Setup Instructions
 
-1. **Sales channel for the Storefront API**: in the Shopify admin, install Shopify's *Headless* app (*Sales channels → Add sales channel → Headless*, or from the Shopify App Store) and create a storefront there. Its *Public access token* is optional: without it the function uses the tokenless Storefront API, which covers products and collections.
-2. **Collection**: create a collection with the products to show (e.g. handle `merch`; the handle is at the end of the collection's URL in the admin). Publish the collection **and** its products to the *Headless* channel (and to the *Online Store*, so the product pages work). The site shows the first six products in the collection's sort order.
-3. **Netlify environment variables** (*Site configuration → Environment variables*, scope must include Functions):
+1. **Sales channel for the Storefront API**: in the Shopify admin, install Shopify's *Headless* app (*Sales channels → Add sales channel → Headless*) and create a storefront there. Its *Public access token* is optional: without it the function uses the tokenless Storefront API, which covers products and collections.
+2. **Collection**: create a collection with the journal (*Products → Collections*; the handle is at the end of the URL under *Search engine listing*). Publish the collection **and** the journal to the *Headless* channel and to the *Online Store*.
+3. **Netlify environment variables** (*Site configuration → Environment variables*, scope must include Functions; also for deploy previews):
    - `SHOPIFY_STORE_DOMAIN` – the shop's myshopify.com address, currently `equjej-af.myshopify.com` (not a custom domain)
-   - `SHOPIFY_COLLECTION_HANDLE` – handle of the collection, e.g. `merch`
+   - `SHOPIFY_COLLECTION_HANDLE` – handle of the collection
    - `SHOPIFY_STOREFRONT_TOKEN` – optional, the public access token from step 1
-4. **Own domain** `shop.schnittstellenpass.de`: add a DNS record `CNAME shop → shops.myshopify.com` where schnittstellenpass.de is managed, connect it in Shopify under *Settings → Domains → Connect existing domain* and make it the primary domain. The cart links follow the primary domain automatically; `SHOPIFY_STORE_DOMAIN` stays the myshopify.com address.
-5. Trigger a deploy so the function picks up the variables, check `https://schnittstellenpass.de/.netlify/functions/shopify` (JSON with `products`), then switch the section on in the CMS and set the shop address there.
+4. **Own domain** `shop.schnittstellenpass.de`: add a DNS record `CNAME shop → shops.myshopify.com` where schnittstellenpass.de is managed, connect it in Shopify under *Settings → Domains → Connect existing domain* and make it the primary domain. The cart links follow the primary domain automatically, and Shopify forwards the myshopify.com product link; `SHOPIFY_STORE_DOMAIN` stays the myshopify.com address.
+5. Trigger a deploy so the function picks up the variables and check `https://schnittstellenpass.de/.netlify/functions/shopify` (JSON with `products`).
 
 ### Important Notes
 
-- Prices are read for Germany (`@inContext(country: DE)`); the cart links use the shop's primary domain from Shopify.
-- The function uses Storefront API version `2026-10` (`API_VERSION` in the function). Shopify supports each version for about a year; update it once a year.
+- If the journal's handle changes in Shopify, update `LINKS.nextWin`; otherwise the section only finds it while it is the collection's only product.
+- Prices are read for Germany (`@inContext(country: DE)`). The function uses Storefront API version `2026-10` (`API_VERSION`); Shopify supports each version for about a year.
 - **Never put a private Storefront or Admin API token into `src/`**; the public token also belongs into the Netlify variable only.
-- The shop needs its own legal pages (Impressum, AGB, Widerrufsbelehrung, Datenschutzerklärung) in Shopify. The website's privacy policy (section 5 and 6) covers only the preview and the link to the shop.
-- Locally the section shows only with `npx netlify dev` and the variables in `.env`, and with the switch on in `public/content/shop.json`.
+- The shop needs its own legal pages (Impressum, AGB, Widerrufsbelehrung, Datenschutzerklärung) in Shopify. The website's privacy policy (sections 5 and 6) covers only the price query and the links to the shop.
+- Locally the price only shows with `npx netlify dev` and the variables in `.env`.
 - Unit tests of the function: `npm run test:functions` (Node's test runner, `netlify/tests/`).
 
 ## Feed check
@@ -122,7 +123,7 @@ The section "Shop" on the start page (`#shop`, between host and Instagram) previ
 
 ## Development server
 
-Run `npm start` (or `npx ng serve`) for a dev server and open `http://localhost:4200/`. The app reloads when a source file changes. The Netlify functions are not available there, so Spotify and Instagram show their fallback content and the shop section stays hidden; use `npx netlify dev` for those (see above).
+Run `npm start` (or `npx ng serve`) for a dev server and open `http://localhost:4200/`. The app reloads when a source file changes. The Netlify functions are not available there, so Spotify and Instagram show their fallback content and NEXT WIN shows no price; use `npx netlify dev` for those (see above).
 
 ## Decap CMS (Admin UI)
 
@@ -134,7 +135,6 @@ Texts and photos of the start page can be edited at `/admin`. Changes are saved 
 - `public/content/live.json` – live section, banner and live photo
 - `public/content/folgen.json` – texts of the episode section (the episodes themselves come from Spotify)
 - `public/content/ueber-uns.json` – host section, portrait and facts
-- `public/content/shop.json` – switch, texts and shop address of the merch section (the products come from Shopify)
 - `public/content/social.json` – headline of the Instagram section
 
 ### Editor interface
@@ -202,7 +202,6 @@ How they work:
 - They test the **production build**, served by `e2e/serve.mjs` with the redirects and headers from `netlify.toml`, so they also catch Content Security Policy violations and broken routes.
 - `e2e/build.mjs` builds the episode pages from the fixed feed in `e2e/fixtures/feed.xml` instead of the live podcast feed, so the tests know which pages exist.
 - The Netlify functions are not called: `e2e/fixtures.ts` answers Spotify, Instagram and Shopify with test data. No secrets are needed.
-- The shop section is off in the committed content; `enableShop()` in `e2e/fixtures.ts` switches it on for a test (it also drops the CMS file from the prerendered page's transfer state, which the browser would otherwise reuse).
 - Every test fails on console errors, uncaught exceptions, CSP violations, failed requests and **requests to other hosts** (the privacy policy promises that visitors' browsers only talk to this site). A test that expects one of these sets `allowErrors` or `allowRequests`.
 - `a11y.spec.ts` checks accessibility with axe-core and fails on serious and critical findings; `seo.spec.ts` reads the prerendered pages with JavaScript switched off.
 

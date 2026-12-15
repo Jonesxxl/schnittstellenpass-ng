@@ -42,15 +42,15 @@ export const INSTAGRAM_POSTS = [
 }));
 
 /**
- * Products as the Shopify function returns them: the football journal NEXT WIN without
- * options, and a test product with a choice of editions (one sold out)
+ * Products as the Shopify function returns them: the football journal NEXT WIN (found by its
+ * handle) and another product of the collection, which the site does not show
  */
 export const SHOP_PRODUCTS = [
   {
-    handle: 'next-win-fussballjournal',
-    title: 'NEXT WIN – Das Fußballjournal',
-    url: 'https://shop.example.de/products/next-win-fussballjournal',
-    image: { src: '/.netlify/functions/shopify?image=next-win-fussballjournal&v=1', alt: 'Cover des Fußballjournals NEXT WIN', width: 1200, height: 1600 },
+    handle: 'next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche',
+    title: 'NEXT WIN – Das Fußball-Erfolgsjournal',
+    url: 'https://shop.example.de/products/next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche',
+    image: { src: '/.netlify/functions/shopify?image=next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche&v=1', alt: 'Cover des Fußballjournals NEXT WIN', width: 1200, height: 1600 },
     available: true,
     optionName: '',
     variants: [{ id: '201', title: '', price: { amount: '24.9', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/201:1' }]
@@ -69,32 +69,6 @@ export const SHOP_PRODUCTS = [
     ]
   }
 ];
-
-/**
- * Shop section switched on, as after "Shop-Bereich anzeigen" in the CMS (the committed content keeps it off).
- * The prerendered pages carry the CMS file as of the build (Angular's transfer state), which the browser
- * would reuse instead of asking again; without that entry it loads the switched-on file below.
- */
-export async function enableShop(page: Page): Promise<void> {
-  const content = JSON.parse(readFileSync(path.join(root, 'public/content/shop.json'), 'utf8'));
-  await page.route('**/content/shop.json', route => route.fulfill({ json: { ...content, enabled: true, shopUrl: 'https://shop.example.de' } }));
-  await page.route('**/*', async route => {
-    // Other requests go on to the handlers registered before, including the block of other hosts
-    if (route.request().resourceType() !== 'document') {
-      return route.fallback();
-    }
-    const response = await route.fetch();
-    const html = (await response.text()).replace(
-      /(<script id="ng-state" type="application\/json">)(.*?)(<\/script>)/s,
-      (_, open: string, state: string, close: string) => {
-        const entries = JSON.parse(state) as Record<string, { u?: string }>;
-        const kept = Object.fromEntries(Object.entries(entries).filter(([, entry]) => entry?.u !== '/content/shop.json'));
-        return open + JSON.stringify(kept) + close;
-      }
-    );
-    return route.fulfill({ response, body: html });
-  });
-}
 
 export async function mockFunctions(page: Page): Promise<void> {
   await page.route('**/.netlify/functions/spotify**', route => {

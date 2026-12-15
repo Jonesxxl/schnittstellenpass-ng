@@ -1,7 +1,6 @@
 import { Service, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, of, shareReplay } from 'rxjs';
-import { ContentService, ShopContent } from './content.service';
 
 export interface ShopVariant {
   // Numeric Shopify variant id
@@ -30,24 +29,16 @@ export interface ShopProduct {
 @Service()
 export class ShopService {
   private readonly http = inject(HttpClient);
-  private readonly contentService = inject(ContentService);
 
   // Netlify function (netlify/functions/shopify.mts) that reads the products from Shopify
   private readonly productsUrl = '/.netlify/functions/shopify';
 
-  // Shared by the shop section and the navigation: one request each per page view
-  private content$?: Observable<ShopContent>;
+  // Requested once per page view
   private products$?: Observable<ShopProduct[]>;
-
-  /** Texts and switch of the section from the CMS (public/content/shop.json) */
-  getContent(): Observable<ShopContent> {
-    this.content$ ??= this.contentService.getShopContent().pipe(shareReplay({ bufferSize: 1, refCount: false }));
-    return this.content$;
-  }
 
   /**
    * Products of the shop's collection; empty if the shop cannot be loaded,
-   * in which case the section and its navigation entry stay hidden
+   * in which case the NEXT WIN section links to the product page without price
    */
   getProducts(): Observable<ShopProduct[]> {
     this.products$ ??= this.http.get<{ products?: unknown }>(this.productsUrl).pipe(

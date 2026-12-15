@@ -66,7 +66,7 @@ import { Component } from '@angular/core';
               Die neuesten Podcast-Folgen (Titel, Beschreibung, Datum, Dauer und Cover) werden über die Spotify-Schnittstelle abgerufen, die Vorschaubilder und Texte der letzten Instagram-Beiträge über die Instagram-Schnittstelle. Beides erledigt eine Serverfunktion bei meinem Hoster Netlify (siehe Abschnitt 2); auch die Bilder werden von dort ausgeliefert. Dein Browser stellt dabei keine Verbindung zu Spotify oder Instagram bzw. Meta her, und es werden keine personenbezogenen Daten von dir an diese Anbieter übermittelt.
             </p>
             <p class="mt-3 leading-relaxed text-forest">
-              Die Produkte im Bereich „Shop“ (Name, Preis, Ausführungen wie Größen, Verfügbarkeit und Produktfoto) ruft dieselbe Serverfunktion bei Netlify über die Schnittstelle meines Shops bei Shopify ab; auch die Produktfotos werden von dort ausgeliefert. Dein Browser stellt dabei keine Verbindung zu Shopify her, und es werden keine personenbezogenen Daten von dir an Shopify übermittelt. Die Auswahl einer Ausführung geschieht nur in deinem Browser und wird nicht gespeichert.
+              Preis und Verfügbarkeit des Fußballjournals NEXT WIN im gleichnamigen Bereich ruft dieselbe Serverfunktion bei Netlify über die Schnittstelle meines Shops bei Shopify ab. Dein Browser stellt dabei keine Verbindung zu Shopify her, und es werden keine personenbezogenen Daten von dir an Shopify übermittelt. Die Fotos und Grafiken des Bereichs werden mit dieser Website ausgeliefert.
             </p>
             <p class="mt-3 leading-relaxed text-forest">
               Erst wenn du auf eine Folge, einen Beitrag, „Kaufen“ oder einen der Links klickst, öffnet sich die Seite des jeweiligen Anbieters (siehe Abschnitt 6).
@@ -79,7 +79,7 @@ import { Component } from '@angular/core';
               Diese Website enthält Links zu externen Plattformen (u. a. Spotify, YouTube, Apple Podcasts und Instagram). Beim Anklicken eines Links verlässt du diese Website. Für die Datenverarbeitung auf den Zielseiten sind die jeweiligen Anbieter verantwortlich; es gelten deren Datenschutzhinweise.
             </p>
             <p class="mt-3 leading-relaxed text-forest">
-              Das gilt auch für meinen Shop: „Kaufen“, „Details im Shop“ und „Zum Shop“ öffnen in einem neuen Tab meinen Shop, der bei Shopify (Shopify International Limited, Irland) betrieben wird. Erst ab diesem Klick verarbeitet Shopify Daten von dir, etwa deine IP-Adresse, den Warenkorb und bei einer Bestellung deine Bestell-, Versand- und Zahlungsdaten. Welche Daten dort verarbeitet werden und ob Cookies gesetzt werden, steht in der Datenschutzerklärung des Shops.
+              Das gilt auch für meinen Shop: „Jetzt kaufen“, „NEXT WIN entdecken“ und „Mehr zum Journal im Shop“ öffnen in einem neuen Tab meinen Shop, der bei Shopify (Shopify International Limited, Irland) betrieben wird. Erst ab diesem Klick verarbeitet Shopify Daten von dir, etwa deine IP-Adresse, den Warenkorb und bei einer Bestellung deine Bestell-, Versand- und Zahlungsdaten. Welche Daten dort verarbeitet werden und ob Cookies gesetzt werden, steht in der Datenschutzerklärung des Shops.
             </p>
           </article>
 

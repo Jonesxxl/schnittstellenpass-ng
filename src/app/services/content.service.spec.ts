@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { AboutFact, ContentService, DEFAULT_ABOUT_INTRO, DEFAULT_EPISODES, DEFAULT_LIVE, DEFAULT_SHOP, EpisodesContent, LiveContent, ShopContent } from './content.service';
+import { AboutFact, ContentService, DEFAULT_ABOUT_INTRO, DEFAULT_EPISODES, DEFAULT_LIVE, EpisodesContent, LiveContent } from './content.service';
 
 describe('ContentService', () => {
   let service: ContentService;
@@ -86,39 +86,5 @@ describe('ContentService', () => {
       { value: '45 min', label: 'pro Folge', extra: 'Nachspielzeit' },
       { value: 'Live', label: 'seit 09/2026', extra: '' }
     ]);
-  });
-
-  describe('shop section', () => {
-    function loadShop(payload: Record<string, unknown>): ShopContent {
-      let result: ShopContent | undefined;
-      service.getShopContent().subscribe(content => (result = content));
-      http.expectOne('/content/shop.json').flush(payload);
-      return result!;
-    }
-
-    it('should read the texts, the switch and the shop address', () => {
-      expect(loadShop({ enabled: true, eyebrow: ' Neu im Shop ', headline: 'Next Win', intro: 'Text', shopUrl: 'https://shop.example.de/' })).toEqual({
-        enabled: true, eyebrow: 'Neu im Shop', headline: 'Next Win', intro: 'Text', shopUrl: 'https://shop.example.de'
-      });
-    });
-
-    it('should stay off unless switched on explicitly', () => {
-      expect(loadShop({ enabled: 'true' }).enabled).toBeFalse();
-      expect(loadShop({}).enabled).toBeFalse();
-    });
-
-    it('should only accept https addresses for the shop', () => {
-      for (const shopUrl of ['javascript:alert(1)', 'http://shop.example.de', 'shop.example.de', 'https://user:pass@shop.example.de', 42]) {
-        expect(loadShop({ shopUrl }).shopUrl).withContext(String(shopUrl)).toBe(DEFAULT_SHOP.shopUrl);
-      }
-    });
-
-    it('should fall back to the defaults, switched off, if the file cannot be loaded', () => {
-      let result: ShopContent | undefined;
-      service.getShopContent().subscribe(content => (result = content));
-      http.expectOne('/content/shop.json').flush('', { status: 404, statusText: 'Not Found' });
-      expect(result).toEqual(DEFAULT_SHOP);
-      expect(result!.enabled).toBeFalse();
-    });
   });
 });

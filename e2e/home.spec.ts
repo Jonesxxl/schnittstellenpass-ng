@@ -1,4 +1,4 @@
-import { SPOTIFY_EPISODES, INSTAGRAM_POSTS, expect, failFunction, test } from './fixtures';
+import { SHOP_PRODUCTS, SPOTIFY_EPISODES, INSTAGRAM_POSTS, expect, failFunction, test } from './fixtures';
 
 // Start page with the Spotify and Instagram functions answered by the test data
 test.describe('Startseite', () => {
@@ -10,17 +10,47 @@ test.describe('Startseite', () => {
     expect(ids).toEqual(['top', 'live', 'folgen', 'ueber', 'social']);
   });
 
-  test('empfiehlt NEXT WIN mit Link direkt zum Journal im Shopify-Shop', async ({ page }) => {
+  test('empfiehlt NEXT WIN mit Preis und Kauf-Link aus dem Shopify-Shop', async ({ page }) => {
     await page.goto('/');
     const nextWin = page.locator('#next-win');
     await expect(nextWin.getByRole('heading', { level: 2 })).toHaveText('Finde deinen WIN. Jeden Tag.');
-    await expect(nextWin.getByRole('link', { name: /NEXT WIN entdecken/ })).toHaveAttribute(
-      'href',
-      'https://equjej-af.myshopify.com/products/next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche'
-    );
+    // Price and cart link come from the Shopify function (test data); the browser itself never contacts Shopify
+    await expect(nextWin.getByText('24,90 €')).toBeVisible();
+    const buy = nextWin.getByRole('link', { name: /Jetzt kaufen/ });
+    await expect(buy).toHaveAttribute('href', 'https://shop.example.de/cart/201:1');
+    await expect(buy).toHaveAttribute('target', '_blank');
+    await expect(buy).toHaveAccessibleName('Jetzt kaufen – NEXT WIN Fußballjournal (öffnet in neuem Tab)');
+    await expect(nextWin.getByRole('link', { name: /Mehr zum Journal/ })).toHaveAttribute('href', SHOP_PRODUCTS[0].url);
     // Between the host and Instagram
     const order = await page.locator('#ueber, #next-win, #social').evaluateAll(sections => sections.map(section => section.id));
     expect(order).toEqual(['ueber', 'next-win', 'social']);
+  });
+
+  test('verlinkt NEXT WIN auf die Produktseite, wenn das Journal ausverkauft ist', async ({ page }) => {
+    await page.route('**/.netlify/functions/shopify', route => route.fulfill({
+      json: { products: [{ ...SHOP_PRODUCTS[0], available: false, variants: SHOP_PRODUCTS[0].variants.map(variant => ({ ...variant, available: false })) }] }
+    }));
+    await page.goto('/');
+    const nextWin = page.locator('#next-win');
+    await expect(nextWin.getByText('Gerade ausverkauft')).toBeVisible();
+    await expect(nextWin.getByRole('link', { name: /Jetzt kaufen/ })).toHaveCount(0);
+    await expect(nextWin.getByRole('link', { name: /NEXT WIN entdecken/ })).toHaveAttribute('href', SHOP_PRODUCTS[0].url);
+  });
+
+  test.describe('wenn Shopify nicht erreichbar ist', () => {
+    test.use({ allowErrors: /^502 .*functions\/shopify|Failed to fetch shop products/ });
+
+    test('verlinkt NEXT WIN ohne Preis auf die Produktseite', async ({ page }) => {
+      await failFunction(page, 'shopify');
+      await page.goto('/');
+      const nextWin = page.locator('#next-win');
+      await expect(nextWin.getByRole('link', { name: /NEXT WIN entdecken/ })).toHaveAttribute(
+        'href',
+        'https://equjej-af.myshopify.com/products/next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche'
+      );
+      await page.waitForLoadState('networkidle');
+      await expect(nextWin.getByText('€')).toHaveCount(0);
+    });
   });
 
   test('zeigt die neuesten Folgen von Spotify', async ({ page }) => {
