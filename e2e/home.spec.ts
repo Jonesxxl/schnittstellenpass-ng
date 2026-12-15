@@ -18,9 +18,9 @@ test.describe('Startseite', () => {
       'href',
       'https://equjej-af.myshopify.com/products/next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche'
     );
-    // Between the host and Instagram
-    const order = await page.locator('#ueber, #next-win, #social').evaluateAll(sections => sections.map(section => section.id));
-    expect(order).toEqual(['ueber', 'next-win', 'social']);
+    // Last on the page, below Instagram ("Aus der Kabine")
+    const order = await page.locator('#social, #next-win').evaluateAll(sections => sections.map(section => section.id));
+    expect(order).toEqual(['social', 'next-win']);
   });
 
   test('zeigt die neuesten Folgen von Spotify', async ({ page }) => {

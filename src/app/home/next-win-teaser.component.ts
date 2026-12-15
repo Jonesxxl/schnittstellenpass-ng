@@ -70,7 +70,7 @@ export const NEXT_WIN_SHOP_URL =
       --nw-blue: #245eaa;
       --nw-hover: #173c60;
       display: block;
-      border-bottom: 2px solid #16261b; /* the site's section rule, so the block sits in the page rhythm */
+      border-top: 2px solid #16261b; /* the site's section rule, so the block sits in the page rhythm */
     }
 
     .nw {
