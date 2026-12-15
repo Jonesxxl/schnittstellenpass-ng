@@ -194,7 +194,7 @@ npx playwright install chromium   # once, downloads the browser
 npm run e2e                       # builds the site with the test feed, then runs all tests
 npx playwright test               # runs the tests again on the last build
 npm run e2e:ui                    # interactive mode: pick tests, watch them, inspect each step
-npx playwright show-report        # report of the last run, with traces of failed tests
+npx playwright show-report        # report of the last run (traces of failed tests: rerun them with --trace on)
 ```
 
 How they work:
