@@ -78,6 +78,14 @@ The four tiles in the "Aus der Kabine" section show the latest Instagram posts. 
 - The post list is cached on the Netlify CDN for 15 minutes and the images for 7 days, so a new post can take up to about 15 minutes to appear.
 - For local development, put `INSTAGRAM_ACCESS_TOKEN` into `.env` and run `npx netlify dev`.
 
+## Feed check
+
+`.github/workflows/feed-check.yml` checks every morning that the Instagram and Spotify functions on the live site deliver posts and episodes (`scripts/check-feeds.mjs`). Each request carries a unique query parameter, so it passes Netlify's CDN cache and really reaches Instagram and Spotify.
+
+- If a feed fails (after one retry a minute later), the workflow opens an issue labelled `feed-ausfall`, assigned to the repository owner, so GitHub sends a mail. While it is open, no second issue is opened. When the feeds work again, the workflow closes it.
+- Run it by hand under *Actions → Feed-Check → Run workflow*, or locally with `node scripts/check-feeds.mjs`.
+- GitHub pauses scheduled workflows of public repositories after 60 days without commits and warns by mail beforehand. Re-enable it under *Actions → Feed-Check*.
+
 ## Development server
 
 Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
