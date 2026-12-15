@@ -99,7 +99,8 @@ The section "Shop" on the start page (`#shop`, between host and Instagram) previ
    - `SHOPIFY_STORE_DOMAIN` – the shop's myshopify.com address, currently `equjej-af.myshopify.com` (not a custom domain)
    - `SHOPIFY_COLLECTION_HANDLE` – handle of the collection, e.g. `merch`
    - `SHOPIFY_STOREFRONT_TOKEN` – optional, the public access token from step 1
-4. Trigger a deploy so the function picks up the variables, check `https://schnittstellenpass.de/.netlify/functions/shopify` (JSON with `products`), then switch the section on in the CMS and set the shop address there.
+4. **Own domain** `shop.schnittstellenpass.de`: add a DNS record `CNAME shop → shops.myshopify.com` where schnittstellenpass.de is managed, connect it in Shopify under *Settings → Domains → Connect existing domain* and make it the primary domain. The cart links follow the primary domain automatically; `SHOPIFY_STORE_DOMAIN` stays the myshopify.com address.
+5. Trigger a deploy so the function picks up the variables, check `https://schnittstellenpass.de/.netlify/functions/shopify` (JSON with `products`), then switch the section on in the CMS and set the shop address there.
 
 ### Important Notes
 
