@@ -10,6 +10,19 @@ test.describe('Startseite', () => {
     expect(ids).toEqual(['top', 'live', 'folgen', 'ueber', 'social']);
   });
 
+  test('empfiehlt NEXT WIN mit Link direkt zum Journal im Shopify-Shop', async ({ page }) => {
+    await page.goto('/');
+    const nextWin = page.locator('#next-win');
+    await expect(nextWin.getByRole('heading', { level: 2 })).toHaveText('Finde deinen WIN. Jeden Tag.');
+    await expect(nextWin.getByRole('link', { name: /NEXT WIN entdecken/ })).toHaveAttribute(
+      'href',
+      'https://equjej-af.myshopify.com/products/next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche'
+    );
+    // Between the host and Instagram
+    const order = await page.locator('#ueber, #next-win, #social').evaluateAll(sections => sections.map(section => section.id));
+    expect(order).toEqual(['ueber', 'next-win', 'social']);
+  });
+
   test('zeigt die neuesten Folgen von Spotify', async ({ page }) => {
     await page.goto('/');
     const list = page.locator('#folgen');

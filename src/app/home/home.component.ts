@@ -2,27 +2,25 @@ import { Component, DOCUMENT, DestroyRef, PLATFORM_ID, computed, effect, inject 
 import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { ContentService, DEFAULT_ABOUT_INTRO, DEFAULT_EPISODES, DEFAULT_HOME_HERO, DEFAULT_LIVE, DEFAULT_SHOP, DEFAULT_SOCIAL } from '../services/content.service';
+import { ContentService, DEFAULT_ABOUT_INTRO, DEFAULT_EPISODES, DEFAULT_HOME_HERO, DEFAULT_LIVE, DEFAULT_SOCIAL } from '../services/content.service';
 import { SpotifyService } from '../services/spotify.service';
 import { Episode } from '../models/spotify.models';
 import { ImageSlotComponent } from '../shared/image-slot.component';
 import { InstagramFeedComponent } from '../instagram/instagram-feed.component';
-import { ShopSectionComponent } from '../shop/shop-section.component';
-import { ShopService } from '../services/shop.service';
 import { RevealDirective } from '../shared/reveal.directive';
 import { FactBoardComponent } from './fact-board.component';
+import { NextWinTeaserComponent } from './next-win-teaser.component';
 import { LINKS } from '../shared/links';
 import { podcastStructuredData, setJsonLd } from '../shared/structured-data';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, NgTemplateOutlet, ImageSlotComponent, InstagramFeedComponent, ShopSectionComponent, RevealDirective, FactBoardComponent],
+  imports: [RouterLink, NgTemplateOutlet, ImageSlotComponent, InstagramFeedComponent, RevealDirective, FactBoardComponent, NextWinTeaserComponent],
   templateUrl: './home.component.html'
 })
 export class HomeComponent {
   private readonly spotifyService = inject(SpotifyService);
   private readonly contentService = inject(ContentService);
-  private readonly shopService = inject(ShopService);
   private readonly platformId = inject(PLATFORM_ID);
 
   // Switch off the live announcement banner / the pitch markings in the hero
@@ -56,21 +54,6 @@ export class HomeComponent {
     stream: () => this.contentService.getSocialContent(),
     defaultValue: DEFAULT_SOCIAL
   });
-
-  // Shop section: switched on in the CMS, products from Shopify in the browser only (the
-  // prerendered HTML shows the loading state); hidden if the shop is empty or unreachable
-  protected readonly shopContent = rxResource({
-    stream: () => this.shopService.getContent(),
-    defaultValue: DEFAULT_SHOP
-  });
-
-  private readonly shopProducts = rxResource({
-    params: () => (isPlatformBrowser(this.platformId) && this.shopContent.value().enabled) || undefined,
-    stream: () => this.shopService.getProducts()
-  });
-
-  protected readonly products = computed(() => this.shopProducts.hasValue() ? this.shopProducts.value() : undefined);
-  protected readonly showShop = computed(() => this.shopContent.value().enabled && this.products()?.length !== 0);
 
   // Rows of the episode list, also shown as placeholders while loading
   protected readonly episodeRows = [0, 1, 2, 3, 4, 5];

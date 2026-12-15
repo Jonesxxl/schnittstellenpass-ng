@@ -163,11 +163,7 @@
     </div>
   </section>
 
-  @if (showShop()) {
-    <section id="shop" class="border-b-2 border-ink bg-paper">
-      <app-shop-section [content]="shopContent.value()" [products]="products()" />
-    </section>
-  }
+  <app-next-win-teaser />
 
   <section id="social" class="bg-paper">
     <app-instagram-feed [eyebrow]="social.value().eyebrow" [headline]="social.value().headline" />
