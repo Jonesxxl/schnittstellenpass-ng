@@ -33,7 +33,7 @@ import { Component } from '@angular/core';
           <article class="rounded-md border-2 border-ink bg-paper p-6">
             <h2 class="font-display text-[28px] font-extrabold uppercase leading-none">2. Hosting und Server-Logfiles</h2>
             <p class="mt-4 leading-relaxed text-forest">
-              Diese Website wird bei Netlify, Inc., 44 Montgomery Street, Suite 300, San Francisco, CA 94104, USA, gehostet. Beim Aufruf werden technisch notwendige Daten in Server-Logfiles verarbeitet (IP-Adresse, Datum und Uhrzeit, angeforderte Ressource, Referrer, Browsertyp und Betriebssystem). Das gilt auch für die kleinen Serverfunktionen bei Netlify, über die die Folgen von Spotify und die Beiträge von Instagram abgerufen werden (siehe Abschnitt 5). Die Verarbeitung dient der Bereitstellung, Stabilität und Sicherheit der Website. Ohne diese Daten kann die Website nicht ausgeliefert werden.
+              Diese Website wird bei Netlify, Inc., 44 Montgomery Street, Suite 300, San Francisco, CA 94104, USA, gehostet. Beim Aufruf werden technisch notwendige Daten in Server-Logfiles verarbeitet (IP-Adresse, Datum und Uhrzeit, angeforderte Ressource, Referrer, Browsertyp und Betriebssystem). Das gilt auch für die kleinen Serverfunktionen bei Netlify, über die die Folgen von Spotify, die Beiträge von Instagram und die Produkte meines Shops abgerufen werden (siehe Abschnitt 5). Die Verarbeitung dient der Bereitstellung, Stabilität und Sicherheit der Website. Ohne diese Daten kann die Website nicht ausgeliefert werden.
             </p>
             <p class="mt-3 leading-relaxed text-forest">
               Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren und funktionsfähigen Betrieb). Mit Netlify besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO. Soweit Daten in die USA übermittelt werden, stützt sich die Übermittlung auf den EU-US Data Privacy Framework-Angemessenheitsbeschluss bzw. auf Standardvertragsklauseln der EU-Kommission. Die Logfiles werden nur kurzzeitig gespeichert und anschließend gelöscht.
@@ -61,12 +61,15 @@ import { Component } from '@angular/core';
           </article>
 
           <article class="rounded-md border-2 border-ink bg-paper p-6">
-            <h2 class="font-display text-[28px] font-extrabold uppercase leading-none">5. Inhalte von Spotify und Instagram</h2>
+            <h2 class="font-display text-[28px] font-extrabold uppercase leading-none">5. Inhalte von Spotify, Instagram und Shopify</h2>
             <p class="mt-4 leading-relaxed text-forest">
               Die neuesten Podcast-Folgen (Titel, Beschreibung, Datum, Dauer und Cover) werden über die Spotify-Schnittstelle abgerufen, die Vorschaubilder und Texte der letzten Instagram-Beiträge über die Instagram-Schnittstelle. Beides erledigt eine Serverfunktion bei meinem Hoster Netlify (siehe Abschnitt 2); auch die Bilder werden von dort ausgeliefert. Dein Browser stellt dabei keine Verbindung zu Spotify oder Instagram bzw. Meta her, und es werden keine personenbezogenen Daten von dir an diese Anbieter übermittelt.
             </p>
             <p class="mt-3 leading-relaxed text-forest">
-              Erst wenn du auf eine Folge, einen Beitrag oder einen der Links klickst, öffnet sich die Seite des jeweiligen Anbieters (siehe Abschnitt 6).
+              Preis und Verfügbarkeit des Fußballjournals NEXT WIN im gleichnamigen Bereich ruft dieselbe Serverfunktion bei Netlify über die Schnittstelle meines Shops bei Shopify ab. Dein Browser stellt dabei keine Verbindung zu Shopify her, und es werden keine personenbezogenen Daten von dir an Shopify übermittelt. Die Fotos und Grafiken des Bereichs werden mit dieser Website ausgeliefert.
+            </p>
+            <p class="mt-3 leading-relaxed text-forest">
+              Erst wenn du auf eine Folge, einen Beitrag, „Kaufen“ oder einen der Links klickst, öffnet sich die Seite des jeweiligen Anbieters (siehe Abschnitt 6).
             </p>
           </article>
 
@@ -74,6 +77,9 @@ import { Component } from '@angular/core';
             <h2 class="font-display text-[28px] font-extrabold uppercase leading-none">6. Externe Links und Plattformen</h2>
             <p class="mt-4 leading-relaxed text-forest">
               Diese Website enthält Links zu externen Plattformen (u. a. Spotify, YouTube, Apple Podcasts und Instagram). Beim Anklicken eines Links verlässt du diese Website. Für die Datenverarbeitung auf den Zielseiten sind die jeweiligen Anbieter verantwortlich; es gelten deren Datenschutzhinweise.
+            </p>
+            <p class="mt-3 leading-relaxed text-forest">
+              Das gilt auch für meinen Shop: „Jetzt kaufen“, „NEXT WIN entdecken“ und „Mehr zum Journal im Shop“ öffnen in einem neuen Tab meinen Shop, der bei Shopify (Shopify International Limited, Irland) betrieben wird. Erst ab diesem Klick verarbeitet Shopify Daten von dir, etwa deine IP-Adresse, den Warenkorb und bei einer Bestellung deine Bestell-, Versand- und Zahlungsdaten. Welche Daten dort verarbeitet werden und ob Cookies gesetzt werden, steht in der Datenschutzerklärung des Shops.
             </p>
           </article>
 
@@ -114,7 +120,7 @@ import { Component } from '@angular/core';
           </article>
         </section>
 
-        <p class="mt-8 text-[14px] text-forest">Stand: 5. Oktober 2026</p>
+        <p class="mt-8 text-[14px] text-forest">Stand: 15. Dezember 2026</p>
       </main>
 
     </div>

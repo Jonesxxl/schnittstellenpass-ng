@@ -5,6 +5,7 @@ import { HomeComponent } from './home.component';
 import { ContentService, DEFAULT_ABOUT_INTRO, DEFAULT_EPISODES, DEFAULT_LIVE, DEFAULT_SOCIAL } from '../services/content.service';
 import { SpotifyService } from '../services/spotify.service';
 import { InstagramFeedService, InstagramPost } from '../services/instagram-feed.service';
+import { ShopService } from '../services/shop.service';
 import { Episode } from '../models/spotify.models';
 
 describe('HomeComponent', () => {
@@ -46,6 +47,8 @@ describe('HomeComponent', () => {
         provideRouter([]),
         { provide: SpotifyService, useValue: { getLatestEpisodes: () => latestEpisodes, getEpisodeSnapshot: () => episodeSnapshot } },
         { provide: InstagramFeedService, useValue: { getLatestPosts: () => instagramPosts } },
+        // NEXT WIN section: covered by its own spec
+        { provide: ShopService, useValue: { getProducts: () => of([]) } },
         {
           provide: ContentService,
           useValue: {

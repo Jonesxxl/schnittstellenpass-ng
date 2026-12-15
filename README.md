@@ -82,6 +82,36 @@ The function keeps the last good posts and their images in Netlify Blobs (store 
 - The post list is cached on the Netlify CDN for 15 minutes and the images for 7 days, so a new post can take up to about 15 minutes to appear.
 - For local development, put `INSTAGRAM_ACCESS_TOKEN` into `.env` and run `npx netlify dev`.
 
+## NEXT WIN and the Shopify shop
+
+The section "NEXT WIN" on the start page (`#next-win`, between host and Instagram, `src/app/home/next-win-teaser.component.ts`) presents Agy's football journal in its own brand look. The shop itself runs on Shopify; the website shows the current price and links there.
+
+- `netlify/functions/shopify.mts` reads the products of one collection at request time from Shopify's Storefront API (title, price, variants, availability, picture) and can also serve the product pictures. The section picks the journal by its handle from `LINKS.nextWin` (`src/app/shared/links.ts`).
+- With the function answering: price, "Jetzt kaufen" (Shopify's cart permalink `https://<shop>/cart/<variant id>:1`, new tab) and "Mehr zum Journal im Shop". Sold out: "Gerade ausverkauft" and a link to the product page. Several variants: "ab …" and the product page, where the variant is chosen.
+- Without an answer (while loading, prerendered HTML, function not configured, Shopify down): the button "NEXT WIN entdecken" links to the product page.
+- Visitors' browsers never contact Shopify before they click, so the CSP stays at `'self'` and no cookie consent is needed.
+- A change in Shopify (price, stock) needs no new build: the answer is cached 5 minutes in the browser and 15 minutes on Netlify's CDN.
+
+### Setup Instructions
+
+1. **Sales channel for the Storefront API**: in the Shopify admin, install Shopify's *Headless* app (*Sales channels → Add sales channel → Headless*) and create a storefront there. Its *Public access token* is optional: without it the function uses the tokenless Storefront API, which covers products and collections.
+2. **Collection**: create a collection with the journal (*Products → Collections*; the handle is at the end of the URL under *Search engine listing*). Publish the collection **and** the journal to the *Headless* channel and to the *Online Store*.
+3. **Netlify environment variables** (*Site configuration → Environment variables*, scope must include Functions; also for deploy previews):
+   - `SHOPIFY_STORE_DOMAIN` – the shop's myshopify.com address, currently `equjej-af.myshopify.com` (not a custom domain)
+   - `SHOPIFY_COLLECTION_HANDLE` – handle of the collection
+   - `SHOPIFY_STOREFRONT_TOKEN` – optional, the public access token from step 1
+4. **Own domain** `shop.schnittstellenpass.de`: add a DNS record `CNAME shop → shops.myshopify.com` where schnittstellenpass.de is managed, connect it in Shopify under *Settings → Domains → Connect existing domain* and make it the primary domain. The cart links follow the primary domain automatically, and Shopify forwards the myshopify.com product link; `SHOPIFY_STORE_DOMAIN` stays the myshopify.com address.
+5. Trigger a deploy so the function picks up the variables and check `https://schnittstellenpass.de/.netlify/functions/shopify` (JSON with `products`).
+
+### Important Notes
+
+- If the journal's handle changes in Shopify, update `LINKS.nextWin`; otherwise the section only finds it while it is the collection's only product.
+- Prices are read for Germany (`@inContext(country: DE)`). The function uses Storefront API version `2026-10` (`API_VERSION`); Shopify supports each version for about a year.
+- **Never put a private Storefront or Admin API token into `src/`**; the public token also belongs into the Netlify variable only.
+- The shop needs its own legal pages (Impressum, AGB, Widerrufsbelehrung, Datenschutzerklärung) in Shopify. The website's privacy policy (sections 5 and 6) covers only the price query and the links to the shop.
+- Locally the price only shows with `npx netlify dev` and the variables in `.env`.
+- Unit tests of the function: `npm run test:functions` (Node's test runner, `netlify/tests/`).
+
 ## Feed check
 
 `.github/workflows/feed-check.yml` checks every morning that the Instagram and Spotify functions on the live site deliver posts and episodes (`scripts/check-feeds.mjs`). Each request carries a unique query parameter, so it passes Netlify's CDN cache and really reaches Instagram and Spotify.
@@ -93,7 +123,7 @@ The function keeps the last good posts and their images in Netlify Blobs (store 
 
 ## Development server
 
-Run `npm start` (or `npx ng serve`) for a dev server and open `http://localhost:4200/`. The app reloads when a source file changes. The Netlify functions are not available there, so Spotify and Instagram show their fallback content; use `npx netlify dev` for those (see above).
+Run `npm start` (or `npx ng serve`) for a dev server and open `http://localhost:4200/`. The app reloads when a source file changes. The Netlify functions are not available there, so Spotify and Instagram show their fallback content and NEXT WIN shows no price; use `npx netlify dev` for those (see above).
 
 ## Decap CMS (Admin UI)
 
@@ -153,6 +183,8 @@ Run `npm run build`. It reads the podcast feed (`scripts/fetch-feed.mjs`), loads
 
 Run `npx ng test --watch=false --browsers=ChromeHeadless` to execute the unit tests once with [Karma](https://karma-runner.github.io) and Jasmine, as CI does; `npx ng test` keeps watching. The tests run zoneless as well: for timers, use `jasmine.clock()` instead of `fakeAsync`, which needs zone.js.
 
+The Netlify functions have their own tests in `netlify/tests/` (Node's test runner, with Shopify's API stubbed): `npm run test:functions`, also in CI.
+
 ## Running end-to-end tests
 
 The end-to-end tests run the site in a real browser (Chromium, through [Playwright](https://playwright.dev)), at desktop (1440 px) and phone width (390 px). They live in `e2e/` and run in CI on every pull request.
@@ -169,7 +201,7 @@ How they work:
 
 - They test the **production build**, served by `e2e/serve.mjs` with the redirects and headers from `netlify.toml`, so they also catch Content Security Policy violations and broken routes.
 - `e2e/build.mjs` builds the episode pages from the fixed feed in `e2e/fixtures/feed.xml` instead of the live podcast feed, so the tests know which pages exist.
-- The Netlify functions are not called: `e2e/fixtures.ts` answers Spotify and Instagram with test data. No secrets are needed.
+- The Netlify functions are not called: `e2e/fixtures.ts` answers Spotify, Instagram and Shopify with test data. No secrets are needed.
 - Every test fails on console errors, uncaught exceptions, CSP violations, failed requests and **requests to other hosts** (the privacy policy promises that visitors' browsers only talk to this site). A test that expects one of these sets `allowErrors` or `allowRequests`.
 - `a11y.spec.ts` checks accessibility with axe-core and fails on serious and critical findings; `seo.spec.ts` reads the prerendered pages with JavaScript switched off.
 

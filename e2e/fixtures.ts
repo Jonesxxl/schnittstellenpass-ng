@@ -41,6 +41,35 @@ export const INSTAGRAM_POSTS = [
   image: `/.netlify/functions/instagram?image=${i}`
 }));
 
+/**
+ * Products as the Shopify function returns them: the football journal NEXT WIN (found by its
+ * handle) and another product of the collection, which the site does not show
+ */
+export const SHOP_PRODUCTS = [
+  {
+    handle: 'next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche',
+    title: 'NEXT WIN – Das Fußball-Erfolgsjournal',
+    url: 'https://shop.example.de/products/next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche',
+    image: { src: '/.netlify/functions/shopify?image=next-win-das-fussball-erfolgsjournal-fur-kinder-und-jugendliche&v=1', alt: 'Cover des Fußballjournals NEXT WIN', width: 1200, height: 1600 },
+    available: true,
+    optionName: '',
+    variants: [{ id: '201', title: '', price: { amount: '24.9', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/201:1' }]
+  },
+  {
+    handle: 'testprodukt-mit-auswahl',
+    title: 'Testprodukt mit Auswahl',
+    url: 'https://shop.example.de/products/testprodukt-mit-auswahl',
+    image: { src: '/.netlify/functions/shopify?image=testprodukt-mit-auswahl&v=1', alt: 'Testprodukt', width: 1200, height: 1200 },
+    available: true,
+    optionName: 'Ausgabe',
+    variants: [
+      { id: '101', title: 'Klein', price: { amount: '19.0', currencyCode: 'EUR' }, available: false, cartUrl: 'https://shop.example.de/cart/101:1' },
+      { id: '102', title: 'Mittel', price: { amount: '19.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/102:1' },
+      { id: '103', title: 'Groß', price: { amount: '22.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/103:1' }
+    ]
+  }
+];
+
 export async function mockFunctions(page: Page): Promise<void> {
   await page.route('**/.netlify/functions/spotify**', route => {
     const url = new URL(route.request().url());
@@ -57,10 +86,17 @@ export async function mockFunctions(page: Page): Promise<void> {
     }
     return route.fulfill({ json: { posts: INSTAGRAM_POSTS } });
   });
+  await page.route('**/.netlify/functions/shopify**', route => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.has('image')) {
+      return route.fulfill({ contentType: 'image/webp', body: image('host-portrait.webp') });
+    }
+    return route.fulfill({ json: { products: SHOP_PRODUCTS } });
+  });
 }
 
-/** Answers a function with an error, as when Spotify or Instagram cannot be reached */
-export async function failFunction(page: Page, name: 'spotify' | 'instagram'): Promise<void> {
+/** Answers a function with an error, as when Spotify, Instagram or Shopify cannot be reached */
+export async function failFunction(page: Page, name: 'spotify' | 'instagram' | 'shopify'): Promise<void> {
   await page.route(`**/.netlify/functions/${name}**`, route => route.fulfill({ status: 502, json: { error: 'Upstream error' } }));
 }
 

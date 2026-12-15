@@ -9,12 +9,13 @@ import { ImageSlotComponent } from '../shared/image-slot.component';
 import { InstagramFeedComponent } from '../instagram/instagram-feed.component';
 import { RevealDirective } from '../shared/reveal.directive';
 import { FactBoardComponent } from './fact-board.component';
+import { NextWinTeaserComponent } from './next-win-teaser.component';
 import { LINKS } from '../shared/links';
 import { podcastStructuredData, setJsonLd } from '../shared/structured-data';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, NgTemplateOutlet, ImageSlotComponent, InstagramFeedComponent, RevealDirective, FactBoardComponent],
+  imports: [RouterLink, NgTemplateOutlet, ImageSlotComponent, InstagramFeedComponent, RevealDirective, FactBoardComponent, NextWinTeaserComponent],
   templateUrl: './home.component.html'
 })
 export class HomeComponent {
