@@ -1,6 +1,7 @@
 import { Service, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, of } from 'rxjs';
+import { LINKS } from '../shared/links';
 
 export interface HomeHeroContent {
   titleLines: string[];
@@ -43,6 +44,17 @@ export interface SocialContent {
   headline: string;
 }
 
+// Texts of the merch section; the products themselves come from Shopify
+export interface ShopContent {
+  // Section and navigation entry switched on
+  enabled: boolean;
+  eyebrow: string;
+  headline: string;
+  intro: string;
+  // Start page of the shop, for the "Zum Shop" link
+  shopUrl: string;
+}
+
 // Pictures can only come from the CMS upload folder or the bundled assets
 const IMAGE_PATH = /^(\/uploads\/|assets\/)[A-Za-z0-9_\-./ ]+$/;
 
@@ -82,6 +94,15 @@ export const DEFAULT_EPISODES: EpisodesContent = {
 export const DEFAULT_SOCIAL: SocialContent = {
   eyebrow: 'Instagram',
   headline: 'Aus der Kabine'
+};
+
+// Off until the shop is set up: the site does not even ask for products then
+export const DEFAULT_SHOP: ShopContent = {
+  enabled: false,
+  eyebrow: 'Fanartikel',
+  headline: 'Merch',
+  intro: 'Für die Kurve, die Kabine und den Sportplatz um die Ecke. Bestellt und bezahlt wird in unserem Shop bei Shopify.',
+  shopUrl: LINKS.shop
 };
 
 @Service()
@@ -149,6 +170,33 @@ export class ContentService {
       })),
       catchError(() => of(DEFAULT_SOCIAL))
     );
+  }
+
+  getShopContent(): Observable<ShopContent> {
+    return this.http.get<Record<string, unknown>>(`${this.contentBasePath}/shop.json`).pipe(
+      map((payload) => ({
+        enabled: payload['enabled'] === true,
+        eyebrow: this.asNonEmptyString(payload['eyebrow'], DEFAULT_SHOP.eyebrow),
+        headline: this.asNonEmptyString(payload['headline'], DEFAULT_SHOP.headline),
+        intro: this.asNonEmptyString(payload['intro'], DEFAULT_SHOP.intro),
+        shopUrl: this.asHttpsUrl(payload['shopUrl'], DEFAULT_SHOP.shopUrl)
+      })),
+      catchError(() => of(DEFAULT_SHOP))
+    );
+  }
+
+  /**
+   * External address from the CMS: https only, so a content file cannot
+   * smuggle in a javascript: or http: link
+   */
+  private asHttpsUrl(value: unknown, fallback: string): string {
+    const text = this.asNonEmptyString(value, '');
+    try {
+      const url = new URL(text);
+      return url.protocol === 'https:' && !url.username && !url.password ? url.href.replace(/\/$/, '') : fallback;
+    } catch {
+      return fallback;
+    }
   }
 
   /**

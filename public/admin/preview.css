@@ -88,5 +88,14 @@ h2, p { margin: 0; }
 .sp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .sp-tile { display: grid; place-items: center; aspect-ratio: 4 / 5; padding: 12px; border: 2px dashed rgba(22, 38, 27, .35); border-radius: 6px; color: var(--forest); font-size: 13px; text-align: center; }
 
+/* Shop: product cards as on the website (src/app/shop/shop-section.component.ts) */
+.sp-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.sp-product { display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); box-shadow: 6px 6px 0 var(--ink); opacity: .7; }
+.sp-product-photo { display: grid; place-items: center; aspect-ratio: 1; padding: 12px; border-bottom: 2px solid var(--ink); background: var(--chalk); color: var(--forest); font-size: 13px; text-align: center; }
+.sp-product-head { display: flex; justify-content: space-between; padding: 8px 12px; border-bottom: 2px solid var(--ink); font: 500 11px/1.4 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; }
+.sp-product-body { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 14px; }
+.sp-off { padding: 10px 16px; background: #FEF3C7; color: #78350F; font: 14px/1.4 system-ui, sans-serif; }
+.sp-disabled { opacity: .55; }
+
 /* Empty field: the website falls back to its built-in text */
 .sp-empty { padding: 8px 10px; border: 1px dashed currentColor; border-radius: 4px; font: 400 14px/1.4 system-ui, sans-serif !important; letter-spacing: 0; text-transform: none; opacity: .7; }

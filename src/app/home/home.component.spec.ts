@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable, Subject, of } from 'rxjs';
 import { HomeComponent } from './home.component';
-import { ContentService, DEFAULT_ABOUT_INTRO, DEFAULT_EPISODES, DEFAULT_LIVE, DEFAULT_SOCIAL } from '../services/content.service';
+import { ContentService, DEFAULT_ABOUT_INTRO, DEFAULT_EPISODES, DEFAULT_LIVE, DEFAULT_SHOP, DEFAULT_SOCIAL, ShopContent } from '../services/content.service';
+import { ShopProduct, ShopService } from '../services/shop.service';
 import { SpotifyService } from '../services/spotify.service';
 import { InstagramFeedService, InstagramPost } from '../services/instagram-feed.service';
 import { Episode } from '../models/spotify.models';
@@ -33,19 +34,33 @@ describe('HomeComponent', () => {
     image: `/.netlify/functions/instagram?image=${id}`
   });
 
+  const shopOn: ShopContent = { ...DEFAULT_SHOP, enabled: true, headline: 'Merch aus dem CMS', shopUrl: 'https://shop.example.de' };
+  const shopProduct: ShopProduct = {
+    handle: 'trikot',
+    title: 'Trikot',
+    url: 'https://shop.example.de/products/trikot',
+    image: null,
+    available: true,
+    variants: [{ id: '1', title: '', price: { amount: '29.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/1:1' }]
+  };
+  let getProducts: jasmine.Spy;
+
   // settle: wait for all resources; not possible while an episode request is deliberately left pending
   async function render(
     latestEpisodes: Observable<Episode[] | null>,
     settle = true,
     instagramPosts: Observable<InstagramPost[]> = of([]),
-    episodeSnapshot: Observable<Episode[] | null> = of(null)
+    episodeSnapshot: Observable<Episode[] | null> = of(null),
+    shop: { content?: ShopContent; products?: Observable<ShopProduct[]> } = {}
   ): Promise<HTMLElement> {
+    getProducts = jasmine.createSpy('getProducts').and.returnValue(shop.products ?? of([]));
     TestBed.configureTestingModule({
       imports: [HomeComponent],
       providers: [
         provideRouter([]),
         { provide: SpotifyService, useValue: { getLatestEpisodes: () => latestEpisodes, getEpisodeSnapshot: () => episodeSnapshot } },
         { provide: InstagramFeedService, useValue: { getLatestPosts: () => instagramPosts } },
+        { provide: ShopService, useValue: { getContent: () => of(shop.content ?? DEFAULT_SHOP), getProducts } },
         {
           provide: ContentService,
           useValue: {
@@ -216,5 +231,32 @@ describe('HomeComponent', () => {
     const allEpisodes = Array.from(root.querySelectorAll<HTMLAnchorElement>('#folgen a')).find(link => link.textContent?.includes('Alle Folgen anhören'))!;
 
     expect(allEpisodes.getAttribute('href')).toBe('https://open.spotify.com/show/4gpxvhJ8WyrGAnba5A6LQc');
+  });
+
+  describe('shop section', () => {
+    const sectionIds = (root: HTMLElement) => Array.from(root.querySelectorAll('main > section[id]')).map(section => section.id);
+
+    it('should stay hidden and not ask Shopify while it is switched off in the CMS', async () => {
+      const root = await render(of(latestSix));
+      expect(root.querySelector('#shop')).toBeNull();
+      expect(getProducts).not.toHaveBeenCalled();
+    });
+
+    it('should show the products between host and Instagram when switched on', async () => {
+      const root = await render(of(latestSix), true, of([]), of(null), { content: shopOn, products: of([shopProduct]) });
+      expect(sectionIds(root)).toEqual(['top', 'live', 'folgen', 'ueber', 'shop', 'social']);
+      expect(text(root, '#shop h2')).toBe('Merch aus dem CMS');
+      expect(text(root, '#shop h3')).toBe('Trikot');
+    });
+
+    it('should show a loading state until the products have arrived', async () => {
+      const root = await render(of(latestSix), false, of([]), of(null), { content: shopOn, products: new Subject<ShopProduct[]>() });
+      expect(root.querySelector('#shop [aria-busy="true"]')).not.toBeNull();
+    });
+
+    it('should hide the section if the shop is empty or cannot be loaded', async () => {
+      const root = await render(of(latestSix), true, of([]), of(null), { content: shopOn, products: of([]) });
+      expect(root.querySelector('#shop')).toBeNull();
+    });
   });
 });

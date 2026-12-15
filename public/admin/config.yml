@@ -173,8 +173,37 @@ collections:
               - { label: "Beschriftung (klein)", name: "label", widget: "string" }
               - { label: "Zusatz-Tafel (optional)", name: "extra", widget: "string", required: false, hint: "Kleine Tafel unter dem Wert wie die Nachspielzeit-Anzeige im Stadion, zum Beispiel „Nachspielzeit“. Ein „+“ wird davor gesetzt.", pattern: ["^.{0,14}$", "Bitte höchstens 14 Zeichen."] }
 
+      - name: "shop"
+        label: "5 · Shop (Merch)"
+        file: "public/content/shop.json"
+        format: "json"
+        fields:
+          - label: "Shop-Bereich anzeigen"
+            name: "enabled"
+            widget: "boolean"
+            default: false
+            hint: "Schaltet den Bereich und den Eintrag „Shop“ in der Navigation ein. Die Produkte kommen automatisch aus der Shopify-Kollektion; ist sie leer oder Shopify nicht erreichbar, bleibt der Bereich trotzdem verborgen."
+          - label: "Kleine Zeile über der Überschrift"
+            name: "eyebrow"
+            widget: "string"
+            pattern: ["^.{1,30}$", "Bitte höchstens 30 Zeichen."]
+          - label: "Überschrift"
+            name: "headline"
+            widget: "string"
+            pattern: ["^.{1,24}$", "Bitte höchstens 24 Zeichen, sonst bricht sie auf dem Handy um."]
+          - label: "Text rechts neben der Überschrift"
+            name: "intro"
+            widget: "text"
+            hint: "Ein bis zwei Sätze. Preise, Größen und Fotos kommen aus Shopify und werden dort gepflegt."
+            pattern: ["^[\\s\\S]{1,220}$", "Bitte höchstens 220 Zeichen."]
+          - label: "Adresse des Shops"
+            name: "shopUrl"
+            widget: "string"
+            hint: "Ziel des Knopfs „Zum Shop“, zum Beispiel https://shop.schnittstellenpass.de"
+            pattern: ["^https://[^\\s/]+\\.[^\\s]+$", "Bitte eine vollständige Adresse mit https:// angeben."]
+
       - name: "social"
-        label: "5 · Instagram"
+        label: "6 · Instagram"
         file: "public/content/social.json"
         format: "json"
         fields:

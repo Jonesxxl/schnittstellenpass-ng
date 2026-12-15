@@ -82,6 +82,34 @@ The function keeps the last good posts and their images in Netlify Blobs (store 
 - The post list is cached on the Netlify CDN for 15 minutes and the images for 7 days, so a new post can take up to about 15 minutes to appear.
 - For local development, put `INSTAGRAM_ACCESS_TOKEN` into `.env` and run `npx netlify dev`.
 
+## Merch shop (Shopify)
+
+The section "Shop" on the start page (`#shop`, between host and Instagram) previews the products of one Shopify collection. The shop itself runs on Shopify (own theme, own subdomain); the website only shows the products and links there.
+
+- `netlify/functions/shopify.mts` reads the products at request time from Shopify's Storefront API (title, price, sizes, availability, picture) and also serves the product pictures. Visitors' browsers never contact Shopify before they click, so the CSP stays at `'self'` and no cookie consent is needed.
+- "Kaufen" is a plain link to Shopify's cart permalink `https://<shop>/cart/<variant id>:1` and opens in a new tab; products with sizes get a size selection first. "Zum Shop" opens the shop's start page.
+- A change in Shopify (price, picture, new product) needs no new build: the list is cached for 5 minutes in the browser and 15 minutes on Netlify's CDN, pictures for a day and a week (their URL changes with a new picture).
+- The section and the navigation entry only appear when "Shop-Bereich anzeigen" is on in the CMS (*Startseite → 5 · Shop*) **and** the collection has products. If Shopify cannot be reached or the collection is empty, both stay hidden. While the switch is off, the site does not call the function at all.
+
+### Setup Instructions
+
+1. **Sales channel for the Storefront API**: in the Shopify admin, install Shopify's *Headless* app (*Sales channels → Add sales channel → Headless*, or from the Shopify App Store) and create a storefront there. Its *Public access token* is optional: without it the function uses the tokenless Storefront API, which covers products and collections.
+2. **Collection**: create a collection with the products to show (e.g. handle `merch`; the handle is at the end of the collection's URL in the admin). Publish the collection **and** its products to the *Headless* channel (and to the *Online Store*, so the product pages work). The site shows the first six products in the collection's sort order.
+3. **Netlify environment variables** (*Site configuration → Environment variables*, scope must include Functions):
+   - `SHOPIFY_STORE_DOMAIN` – the shop's myshopify.com address, e.g. `schnittstellenpass.myshopify.com` (not the custom domain)
+   - `SHOPIFY_COLLECTION_HANDLE` – handle of the collection, e.g. `merch`
+   - `SHOPIFY_STOREFRONT_TOKEN` – optional, the public access token from step 1
+4. Trigger a deploy so the function picks up the variables, check `https://schnittstellenpass.de/.netlify/functions/shopify` (JSON with `products`), then switch the section on in the CMS and set the shop address there.
+
+### Important Notes
+
+- Prices are read for Germany (`@inContext(country: DE)`); the cart links use the shop's primary domain from Shopify.
+- The function uses Storefront API version `2026-10` (`API_VERSION` in the function). Shopify supports each version for about a year; update it once a year.
+- **Never put a private Storefront or Admin API token into `src/`**; the public token also belongs into the Netlify variable only.
+- The shop needs its own legal pages (Impressum, AGB, Widerrufsbelehrung, Datenschutzerklärung) in Shopify. The website's privacy policy (section 5 and 6) covers only the preview and the link to the shop.
+- Locally the section shows only with `npx netlify dev` and the variables in `.env`, and with the switch on in `public/content/shop.json`.
+- Unit tests of the function: `npm run test:functions` (Node's test runner, `netlify/tests/`).
+
 ## Feed check
 
 `.github/workflows/feed-check.yml` checks every morning that the Instagram and Spotify functions on the live site deliver posts and episodes (`scripts/check-feeds.mjs`). Each request carries a unique query parameter, so it passes Netlify's CDN cache and really reaches Instagram and Spotify.
@@ -93,7 +121,7 @@ The function keeps the last good posts and their images in Netlify Blobs (store 
 
 ## Development server
 
-Run `npm start` (or `npx ng serve`) for a dev server and open `http://localhost:4200/`. The app reloads when a source file changes. The Netlify functions are not available there, so Spotify and Instagram show their fallback content; use `npx netlify dev` for those (see above).
+Run `npm start` (or `npx ng serve`) for a dev server and open `http://localhost:4200/`. The app reloads when a source file changes. The Netlify functions are not available there, so Spotify and Instagram show their fallback content and the shop section stays hidden; use `npx netlify dev` for those (see above).
 
 ## Decap CMS (Admin UI)
 
@@ -105,6 +133,7 @@ Texts and photos of the start page can be edited at `/admin`. Changes are saved 
 - `public/content/live.json` – live section, banner and live photo
 - `public/content/folgen.json` – texts of the episode section (the episodes themselves come from Spotify)
 - `public/content/ueber-uns.json` – host section, portrait and facts
+- `public/content/shop.json` – switch, texts and shop address of the merch section (the products come from Shopify)
 - `public/content/social.json` – headline of the Instagram section
 
 ### Editor interface
@@ -153,6 +182,8 @@ Run `npm run build`. It reads the podcast feed (`scripts/fetch-feed.mjs`), loads
 
 Run `npx ng test --watch=false --browsers=ChromeHeadless` to execute the unit tests once with [Karma](https://karma-runner.github.io) and Jasmine, as CI does; `npx ng test` keeps watching. The tests run zoneless as well: for timers, use `jasmine.clock()` instead of `fakeAsync`, which needs zone.js.
 
+The Netlify functions have their own tests in `netlify/tests/` (Node's test runner, with Shopify's API stubbed): `npm run test:functions`, also in CI.
+
 ## Running end-to-end tests
 
 The end-to-end tests run the site in a real browser (Chromium, through [Playwright](https://playwright.dev)), at desktop (1440 px) and phone width (390 px). They live in `e2e/` and run in CI on every pull request.
@@ -169,7 +200,8 @@ How they work:
 
 - They test the **production build**, served by `e2e/serve.mjs` with the redirects and headers from `netlify.toml`, so they also catch Content Security Policy violations and broken routes.
 - `e2e/build.mjs` builds the episode pages from the fixed feed in `e2e/fixtures/feed.xml` instead of the live podcast feed, so the tests know which pages exist.
-- The Netlify functions are not called: `e2e/fixtures.ts` answers Spotify and Instagram with test data. No secrets are needed.
+- The Netlify functions are not called: `e2e/fixtures.ts` answers Spotify, Instagram and Shopify with test data. No secrets are needed.
+- The shop section is off in the committed content; `enableShop()` in `e2e/fixtures.ts` switches it on for a test (it also drops the CMS file from the prerendered page's transfer state, which the browser would otherwise reuse).
 - Every test fails on console errors, uncaught exceptions, CSP violations, failed requests and **requests to other hosts** (the privacy policy promises that visitors' browsers only talk to this site). A test that expects one of these sets `allowErrors` or `allowRequests`.
 - `a11y.spec.ts` checks accessibility with axe-core and fails on serious and critical findings; `seo.spec.ts` reads the prerendered pages with JavaScript switched off.
 

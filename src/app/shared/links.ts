@@ -6,6 +6,8 @@ export const LINKS = {
   applePodcasts: 'https://podcasts.apple.com/us/podcast/schnittstellenpass-zwischen-profi-und-amateur/id1561845736',
   youtube: 'https://www.youtube.com/@schnittstellenpass1105',
   instagram: 'https://www.instagram.com/schnittstellenpass/',
+  // Merch shop on Shopify; placeholder until the shop's domain is set up (the CMS can override it)
+  shop: 'https://shop.schnittstellenpass.de',
   // Feed of the podcast host (Spotify for Creators), read by Apple Podcasts and other apps
   rssFeed: 'https://anchor.fm/s/fead9f68/podcast/rss'
 } as const;

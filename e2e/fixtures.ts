@@ -41,6 +41,56 @@ export const INSTAGRAM_POSTS = [
   image: `/.netlify/functions/instagram?image=${i}`
 }));
 
+/** Products as the Shopify function returns them: a shirt in sizes and a scarf without options */
+export const SHOP_PRODUCTS = [
+  {
+    handle: 'testshirt',
+    title: 'Testshirt Schnittstelle',
+    url: 'https://shop.example.de/products/testshirt',
+    image: { src: '/.netlify/functions/shopify?image=testshirt&v=1', alt: 'Testshirt von vorne', width: 1200, height: 1200 },
+    available: true,
+    variants: [
+      { id: '101', title: 'S', price: { amount: '29.0', currencyCode: 'EUR' }, available: false, cartUrl: 'https://shop.example.de/cart/101:1' },
+      { id: '102', title: 'M', price: { amount: '29.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/102:1' },
+      { id: '103', title: 'XXL', price: { amount: '32.0', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/103:1' }
+    ]
+  },
+  {
+    handle: 'testschal',
+    title: 'Testschal',
+    url: 'https://shop.example.de/products/testschal',
+    image: { src: '/.netlify/functions/shopify?image=testschal&v=1', alt: 'Testschal', width: 1200, height: 1200 },
+    available: true,
+    variants: [{ id: '201', title: '', price: { amount: '19.5', currencyCode: 'EUR' }, available: true, cartUrl: 'https://shop.example.de/cart/201:1' }]
+  }
+];
+
+/**
+ * Shop section switched on, as after "Shop-Bereich anzeigen" in the CMS (the committed content keeps it off).
+ * The prerendered pages carry the CMS file as of the build (Angular's transfer state), which the browser
+ * would reuse instead of asking again; without that entry it loads the switched-on file below.
+ */
+export async function enableShop(page: Page): Promise<void> {
+  const content = JSON.parse(readFileSync(path.join(root, 'public/content/shop.json'), 'utf8'));
+  await page.route('**/content/shop.json', route => route.fulfill({ json: { ...content, enabled: true, shopUrl: 'https://shop.example.de' } }));
+  await page.route('**/*', async route => {
+    // Other requests go on to the handlers registered before, including the block of other hosts
+    if (route.request().resourceType() !== 'document') {
+      return route.fallback();
+    }
+    const response = await route.fetch();
+    const html = (await response.text()).replace(
+      /(<script id="ng-state" type="application\/json">)(.*?)(<\/script>)/s,
+      (_, open: string, state: string, close: string) => {
+        const entries = JSON.parse(state) as Record<string, { u?: string }>;
+        const kept = Object.fromEntries(Object.entries(entries).filter(([, entry]) => entry?.u !== '/content/shop.json'));
+        return open + JSON.stringify(kept) + close;
+      }
+    );
+    return route.fulfill({ response, body: html });
+  });
+}
+
 export async function mockFunctions(page: Page): Promise<void> {
   await page.route('**/.netlify/functions/spotify**', route => {
     const url = new URL(route.request().url());
@@ -57,10 +107,17 @@ export async function mockFunctions(page: Page): Promise<void> {
     }
     return route.fulfill({ json: { posts: INSTAGRAM_POSTS } });
   });
+  await page.route('**/.netlify/functions/shopify**', route => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.has('image')) {
+      return route.fulfill({ contentType: 'image/webp', body: image('host-portrait.webp') });
+    }
+    return route.fulfill({ json: { products: SHOP_PRODUCTS } });
+  });
 }
 
-/** Answers a function with an error, as when Spotify or Instagram cannot be reached */
-export async function failFunction(page: Page, name: 'spotify' | 'instagram'): Promise<void> {
+/** Answers a function with an error, as when Spotify, Instagram or Shopify cannot be reached */
+export async function failFunction(page: Page, name: 'spotify' | 'instagram' | 'shopify'): Promise<void> {
   await page.route(`**/.netlify/functions/${name}**`, route => route.fulfill({ status: 502, json: { error: 'Upstream error' } }));
 }
 

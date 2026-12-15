@@ -121,10 +121,34 @@
       h('div', { className: 'sp-tiles' }, tiles)));
   }
 
+  function Shop(props) {
+    const enabled = props.entry.getIn(['data', 'enabled']) === true;
+    const products = [1, 2].map(number => h('div', { key: number, className: 'sp-product' },
+      h('div', { className: 'sp-product-photo' }, 'Produktfoto aus Shopify'),
+      h('div', { className: 'sp-product-head' }, h('span', null, 'Merch · Nr. 0' + number), h('span', null, '€')),
+      h('div', { className: 'sp-product-body' },
+        h('span', { className: 'sp-row-title' }, 'Produkt aus Shopify (automatisch)'),
+        h('span', { className: 'sp-button sp-button-dark' }, 'Kaufen'))));
+    const shopUrl = value(props.entry, 'shopUrl');
+    return frame([
+      enabled ? null : h('div', { key: 'off', className: 'sp-off' }, 'Ausgeschaltet: Der Bereich und der Eintrag „Shop“ in der Navigation erscheinen erst, wenn „Shop-Bereich anzeigen“ an ist.'),
+      h('section', { key: 'shop', className: 'sp-section sp-paper' + (enabled ? '' : ' sp-disabled') },
+        h('div', { className: 'sp-head' },
+          h('div', null,
+            h('div', { className: 'sp-eyebrow sp-moss' }, value(props.entry, 'eyebrow') || '…'),
+            text(value(props.entry, 'headline'), 'sp-big-title', 'h2')),
+          text(value(props.entry, 'intro'), 'sp-intro')),
+        h('div', { className: 'sp-products' }, products),
+        h('div', { className: 'sp-buttons' },
+          h('span', { className: 'sp-button', title: shopUrl }, 'Zum Shop →')))
+    ], 'Vorschau · Shop-Bereich der Startseite (Produkte kommen automatisch aus Shopify)');
+  }
+
   CMS.registerPreviewStyle('/admin/preview.css');
   CMS.registerPreviewTemplate('home_hero', Hero);
   CMS.registerPreviewTemplate('live', Live);
   CMS.registerPreviewTemplate('episodes', Episodes);
   CMS.registerPreviewTemplate('about_intro', About);
+  CMS.registerPreviewTemplate('shop', Shop);
   CMS.registerPreviewTemplate('social', Social);
 })();
