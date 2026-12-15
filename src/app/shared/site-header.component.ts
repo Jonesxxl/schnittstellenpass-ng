@@ -16,12 +16,12 @@ import { LINKS } from './links';
         <a routerLink="/" fragment="top" class="flex items-center">
           <img src="assets/brand/logo-black.webp" alt="Schnittstellenpass" width="1200" height="656" class="block h-8 w-auto md:h-10" />
         </a>
-        <nav aria-label="Hauptnavigation" class="order-last flex w-full justify-between font-mono text-[12px] uppercase tracking-[.08em] sm:justify-start sm:gap-6 sm:text-[13px] md:order-none md:w-auto">
+        <nav aria-label="Hauptnavigation" class="order-last flex w-full items-baseline justify-between font-mono text-[12px] uppercase tracking-[.08em] sm:justify-start sm:gap-6 sm:text-[13px] md:order-none md:w-auto">
           @for (item of navItems; track item.fragment) {
             @if (item.fragment === 'next-win') {
-              <!-- NEXT WIN in its own brand colours and type, like its logo -->
-              <a routerLink="/" [fragment]="item.fragment" aria-label="NEXT WIN" class="py-1.5 font-['Inter',sans-serif] font-bold tracking-[.02em] text-[#0C2039] hover:opacity-75 md:py-0"
-                >NEXT <span class="text-[#147451]">W</span><span class="text-[#A74C16]">I</span><span class="text-[#245EAA]">N</span></a
+              <!-- NEXT WIN in its own brand colours and type, like its logo; the nav aligns its text on the others' baseline -->
+              <a routerLink="/" [fragment]="item.fragment" aria-label="NEXT WIN" class="-my-1 rounded-md border border-[#0C2039]/15 bg-white px-2.5 py-1.5 font-['Inter',sans-serif] leading-none font-bold tracking-[.02em] text-[#0C2039] shadow-[0_1px_2px_rgb(12_32_57/0.08)] hover:border-[#0C2039]/40"
+                >NEXT&nbsp;<span class="text-[#147451]">W</span><span class="text-[#A74C16]">I</span><span class="text-[#245EAA]">N</span></a
               >
             } @else {
               <a routerLink="/" [fragment]="item.fragment" class="py-1.5 hover:text-moss md:py-0">{{ item.label }}</a>
