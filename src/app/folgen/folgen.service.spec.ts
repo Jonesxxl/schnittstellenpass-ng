@@ -99,12 +99,12 @@ describe('FolgenService', () => {
     const resolve = <T>(resolver: (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => unknown, slug: string) =>
       TestBed.runInInjectionContext(() => firstValueFrom(resolver({ paramMap: convertToParamMap({ slug }) } as ActivatedRouteSnapshot, {} as RouterStateSnapshot) as Observable<T>));
 
-    it('should name the page after the episode and describe it with the start of the show notes', async () => {
+    it('should name the page after the episode, guest first, and describe it with the start of the show notes', async () => {
       const title = resolve<string>(episodeTitle, episode.slug);
       const description = resolve<string>(episodeDescription, episode.slug);
       http.expectOne(`/generated/folgen/${episode.slug}.json`).flush(episode);
 
-      expect(await title).toBe('Der Profimacher - mit Edgar Beck – Schnittstellenpass');
+      expect(await title).toBe('Edgar Beck: Der Profimacher – Schnittstellenpass');
       const text = await description;
       expect(Array.from(text).length).toBeLessThanOrEqual(160);
       expect(text).toMatch(/^Edgar Beck erzählt, wie aus Talenten Profis werden\..*…$/);
